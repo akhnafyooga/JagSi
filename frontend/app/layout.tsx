@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import './motion.css';
 
 import { EmergencyAlertsProvider } from '@/components/EmergencyAlertsProvider';
 import { elder } from '@/lib/mock-data';

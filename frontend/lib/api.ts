@@ -20,6 +20,7 @@ export interface HistoryPoint {
   heart_rate: number | null;
   spo2: number | null;
   body_temperature: number | null;
+  simulated?: boolean;
 }
 
 export function fetchHistory(signal?: AbortSignal) {
@@ -141,8 +142,8 @@ export function fetchLatestTelemetry(signal?: AbortSignal): Promise<ApiTelemetry
   return getJson<ApiTelemetry>(`/api/devices/${DEVICE_ID}/telemetry/latest`, signal);
 }
 
-export function fetchAlerts(limit = 10, signal?: AbortSignal): Promise<{ alerts: ApiAlert[] }> {
-  return getJson<{ alerts: ApiAlert[] }>(`/api/alerts?limit=${limit}`, signal);
+export function fetchAlerts(limit = 10, signal?: AbortSignal, deviceId?: string): Promise<{ alerts: ApiAlert[] }> {
+  return getJson<{ alerts: ApiAlert[] }>(`/api/alerts?limit=${limit}${deviceId ? "&device_id=" + encodeURIComponent(deviceId) : ""}`, signal);
 }
 
 export const STREAM_URL = `${API_BASE}/api/stream`;

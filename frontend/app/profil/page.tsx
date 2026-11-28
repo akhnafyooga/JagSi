@@ -20,7 +20,7 @@ export default function ProfilPage() {
     <>
       <TopAppBar title="Profil & perangkat" subtitle="Perangkat dan pengaturan perawatan · Data contoh" />
 
-      <div className="ungu-dashboard">
+      <div className="ungu-dashboard motion-panel">
         {/* Profile card */}
         <section className="ungu-panel wrist-guide">
           <div className="flex items-center gap-4">

@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchDailyBrief } from './dailyBrief';
+import { formatTimestamp } from './api';
 
 
 export function useAiSummary() {
   const [summary, setSummary] = useState<Awaited<ReturnType<typeof fetchDailyBrief>> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [updatedAt, setUpdatedAt] = useState<string>();
   const [failed, setFailed] = useState(false);
   const request = useRef<AbortController | null>(null);
 
@@ -20,11 +22,11 @@ export function useAiSummary() {
       const next = await fetchDailyBrief(controller.signal);
       if (request.current === controller) {
         setSummary(next);
+        setUpdatedAt(new Date().toISOString());
         setFailed(false);
       }
     } catch {
       if (request.current === controller) {
-        setSummary(null);
         setFailed(true);
       }
     } finally {
@@ -48,8 +50,10 @@ export function useAiSummary() {
 
   return {
     text: summary?.text ?? (failed ? 'Ringkasan harian belum tersedia.' : 'Memuat pembacaan…'),
-    badge: summary?.model ?? 'Status pembacaan',
-    updatedAt: '',
+    badge: summary ? (summary.source === 'rules' ? 'Ringkasan otomatis' : summary.model) : 'Status pembacaan',
+    updatedAt: updatedAt ? '· ' + formatTimestamp(updatedAt) : '',
+    updateKey: updatedAt,
+    failed,
     simulated: false,
     loading,
     refresh,

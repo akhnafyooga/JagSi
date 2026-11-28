@@ -15,7 +15,7 @@ export default function HomePage() {
     <>
       <TopAppBar title="Ringkasan hari ini" subtitle={wearerName ?? elder.name} />
 
-      <div className="ungu-dashboard">
+      <div className="ungu-dashboard motion-panel">
         <div className="min-w-0"><LiveVitals /></div>
         <aside className="ungu-stack">
           <LiveAiSummary />

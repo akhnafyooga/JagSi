@@ -86,10 +86,10 @@ export function AccountSetup() {
 
   return <main className={`account-setup ${step === 0 ? 'account-signin' : ''}`}>
     <Link className="ungu-brand" href="/"><img src="/ungu/brand.svg" alt="" width="28" height="28" />JagSi</Link>
-    {(step === 0 || step >= 3) && <div className="account-hero">
+    {(step === 0 || step >= 3) && <div className="account-hero" data-connected={step === 4}>
       <img src={step === 0 ? '/ungu/auth-pulse.svg' : '/ungu/auth-band.svg'} alt="" width="160" height="120" />
     </div>}
-    <form key={step} onSubmit={submit}>
+    <form key={step} className="motion-panel" onSubmit={submit}>
       <h1>{headings[step]}</h1><p>{descriptions[step]}</p>
       {step === 1 && <label>Nama lengkap<input autoComplete="name" required maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label>}
       {step === 2 && <>
