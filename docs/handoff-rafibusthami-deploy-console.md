@@ -2,7 +2,7 @@
 
 **Owner:** RafiBusthami (deployment). **Review:** Akhnaf for the backend gate, Akmal for the console-to-screen walkthrough. **Scope:** deployment configuration only. No application code change is required to make the console work.
 
-Verified against `origin/development` `c009c73` on 29 November 2026. The deployed VM runs `db61c26` and predates two merged pull requests, so it also needs the update in task 1.
+Verified against `origin/development` `c009c73` on 29 November 2026. The deployed VM ran `db61c26` when this was written; tasks 1 to 8 were applied on 29 November 2026 and the VM now runs `c009c73` (results in section 7).
 
 ## 1. What is already verified in the code
 
@@ -176,15 +176,15 @@ Remove `JAGSI_DEMO_CONSOLE=1` from `/etc/jagsi/backend.env` and restart `jagsi-b
 
 | ID | Check | Pass / Fail / Blocked | Actual result | Evidence |
 | --- | --- | --- | --- | --- |
-| R1 | VM on `c009c73` or newer | | | |
-| R2 | MCU imports on ARM64 | | | |
-| R3 | Console 200 on 8013 `Host`, 404 without | | | |
-| R4 | Upload limit on the 443 block | | | |
-| R5 | `/setup` shows Lanjutkan dengan Google | | | |
-| R6 | Two accounts redeem one code | | | |
-| R7 | Console reachable at 8013, 404 publicly | | | |
-| R8 | Fall and SOS reach the deployed dashboard | | | |
-| R9 | Pause turns the badge stale, resume clears it | | | |
+| R1 | VM on `c009c73` or newer | Pass | `HEAD` is `c009c73`; `d787e2a` and `c009c73` are both ancestors | `git log --oneline -1`, `git merge-base --is-ancestor` on the VM, 29 Nov 2026 |
+| R2 | MCU imports on ARM64 | Pass | Import prints `True`; pymupdf 1.26.7, pillow 12.1.1. `libgl1` installed. Unused `pymupdf4llm` and `pymupdf-layout` from the earlier pins were removed so `pip check` is clean. A synthetic PNG through `app.mcu.extract` returned glucose 115 mg/dL and HbA1c 6.1 % in 2.1 s, peak about 530 MB | Task 2 commands on the VM |
+| R3 | Console 200 on 8013 `Host`, 404 without | Pass | 200 with `Host: 127.0.0.1:8013`, 404 without | Task 3 `curl` from inside the VM |
+| R4 | Upload limit on the 443 block | Pass | 10 MB upload to `/api/mcu/extract` returns 401; 16 MB returns 413. The deployed config has a single server block that Certbot extended with `listen 443`, so the `/api/` limit covers HTTPS | `nginx -t` clean; `curl --data-binary` from outside |
+| R5 | `/setup` shows Lanjutkan dengan Google | Pass | Button present, no "Google belum dikonfigurasi". Frontend rebuilt at `c009c73` with `PAIRING_PREVIEW` and `MCU_API` unset. Google sign-in round trip confirmed by Akhnaf | Page HTML, 29 Nov 2026 |
+| R6 | Two accounts redeem one code | Blocked | Needs two Google test accounts. Digest set once in `backend.env` and matches the 24-character code; `/api/hosted-demo-pair` answers 401 without a session | Pending presenter test |
+| R7 | Console reachable at 8013, 404 publicly | Pass | 200 at `http://127.0.0.1:8013/demo-console` through the tunnel; 404 at the public hostname, also with a spoofed `Host: localhost:8013` | `curl`, 29 Nov 2026 |
+| R8 | Fall and SOS reach the deployed dashboard | Pass (fall), SOS not run | `{"status":"fall"}`; `/api/alerts` lists `fall_detected`, source `presentation_simulation`, 04:15:44Z. Without `Origin` the action returns 403. Overlay and acknowledgement still to be checked in the browser | Task 8 `curl` through the tunnel |
+| R9 | Pause turns the badge stale, resume clears it | Pass (API) | Paused: latest timestamp stayed at 04:15:45Z for 12 s. Stable: fresh again at 04:16:03Z. The badge itself still needs a browser check | `telemetry/latest` before and after |
 
 ## 8. Separate code work, not deployment
 
