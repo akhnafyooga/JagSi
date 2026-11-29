@@ -85,6 +85,7 @@ def test_history_shape_and_limit_clamp():
         "spo2",
         "body_temperature",
         "accel_peak_g",
+        "simulated",
     }
 
 
