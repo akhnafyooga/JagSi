@@ -40,7 +40,9 @@ class DeviceBriefTest(TestCase):
         self.assertEqual(request["lab_age"], "dated")
         self.assertEqual(request["flag_count"], 1)
         self.assertIn("Sarapan:", result["text"])
-        self.assertIn("jalan santai", result["text"])
+        # watch is kosong in the mocked context, so the indoor fallback
+        # (gerak sambil duduk) wins over outdoor jalan santai by design.
+        self.assertIn("Gerakan ringan sambil duduk", result["text"])
         device_brief(None, "another-watch", "Another wearer", [self.row], None)
         # Different lab_date ("2026-05-02" vs None) is different evidence, so
         # the worker runs again; the evidence cache holds one entry per key.

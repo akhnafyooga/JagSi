@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from .ai_summary import build_context, _parse
 from .evidence_summary import daily_brief
 from .local_brief import MODEL_ID
+from .planner import plan_day
 from .signals import build_full_state, evidence_key, normalize_rows
 
 
@@ -51,7 +52,8 @@ def device_brief(store, device_id, wearer, rows, lab_date):
         variant = int(key, 16) % (2 ** 31)
         with lock:
             pattern = infer_pattern(**full_state, variant=variant)
-        sections = daily_brief(wearer=wearer, structured=True, **observations)
+        plan = plan_day(full_state, variant)
+        sections = daily_brief(wearer=wearer, structured=True, plan=plan, **observations)
         slots = {"NAME": wearer, "FACTS": next(iter(sections.values())),
                  "HABITS": sections.get("Kebiasaan hari ini", ""),
                  "MEALS": sections.get("Pilihan makan", ""),
