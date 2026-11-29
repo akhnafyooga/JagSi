@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { LandingSetupLink } from '@/components/LandingSetupLink';
 import { LandingWatchReveal } from '@/components/LandingWatchReveal';
+import { LandingStoryArtwork } from '@/components/LandingStoryArtwork';
 import { MotionRegion } from '@/components/MotionMedia';
 
 const features = [
@@ -41,10 +42,12 @@ export default function LandingPage() {
           <div className="landing-container landing-story-grid">
             <article className="landing-story">
               <img src="/ungu/landing-walk.svg" width={600} height={440} alt="" />
+              <LandingStoryArtwork scene="run" />
               <div><h2>Temani rutinitas sehari-hari</h2><p>Pantau pembacaan dari smartband JagSi.</p></div>
             </article>
             <article className="landing-story">
               <img src="/ungu/landing-caregiver.svg" width={600} height={440} alt="" />
+              <LandingStoryArtwork scene="phone" />
               <div><h2>Tetap dekat dari jauh</h2><p>Lihat bacaan dan peringatan dalam satu tempat.</p></div>
             </article>
           </div>

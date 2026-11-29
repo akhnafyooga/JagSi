@@ -6,9 +6,11 @@ import { useLiveVitals } from '@/lib/useLiveVitals';
 import { useEmergencyAlertContext } from '@/components/EmergencyAlertsProvider';
 import { Icon } from '@/components/Icon';
 import { McuResults } from '@/components/McuResults';
+import { MedicationNotificationSettings } from '@/components/MedicationReminders';
 import { TopAppBar } from '@/components/TopAppBar';
 import { ProfileFields } from '@/components/ProfileFields';
 import { profileText, readProfileFields, saveProfile, useProfileData } from '@/lib/profileStore';
+import { medicationLines, medicationTime } from '@/lib/medicationSchedule';
 
 const sensors = [
   { id: 'Sensor Detak Jantung', icon: 'favorite', metric: 'heart-rate' },
@@ -23,7 +25,7 @@ export default function ProfilPage() {
   const alerts = useEmergencyAlertContext();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<'saved' | 'error' | null>(null);
+  const [status, setStatus] = useState<'saved' | 'error' | 'invalid-schedule' | null>(null);
   const text = (key: string) => profileText(data, key);
   const caregiver = text('caregiver_name') || text('full_name');
   const wearer = text('wearer_name');
@@ -50,17 +52,22 @@ export default function ProfilPage() {
       setStatus('error');
       return;
     }
-    void persist({ caregiver_name, wearer_name, ...readProfileFields(fields) }, true);
+    const updates = readProfileFields(fields);
+    if (medicationLines(updates.medication_schedule).some(line => !medicationTime(line))) {
+      setStatus('invalid-schedule');
+      return;
+    }
+    void persist({ caregiver_name, wearer_name, ...updates }, true);
   }
 
 
-  const schedules = text('medication_schedule').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const schedules = medicationLines(text('medication_schedule'));
   const contactName = text('emergency_name');
   const contactPhone = text('emergency_phone');
 
   return <>
-    <TopAppBar title={'Profil & perangkat'} subtitle={'Perangkat dan pengaturan perawatan'} />
-    <div className="ungu-dashboard motion-panel">
+    <TopAppBar title={'Profil & perangkat'} subtitle={'Perangkat dan pengaturan perawatan'} wide />
+    <div className="ungu-dashboard desktop-profile motion-panel">
         {/* Profile card */}
         <section className="ungu-panel wrist-guide">
           {!ready ? <p role="status">{'Memuat profil…'}</p> : editing && editable ? (
@@ -103,11 +110,16 @@ export default function ProfilPage() {
           {editable ? <button className="ungu-action border-[#aa8bcf] text-white hover:text-[#211337]" type="button" onClick={() => { setStatus(null); setEditing(true); }}>{'Edit profil'}</button>
             : <Link className="ungu-action" href="/setup">{'Siapkan profil'}</Link>}
           </>}
-          {status && <p role={status === 'error' ? 'alert' : 'status'}>{status === 'error' ? 'Profil belum tersimpan. Periksa isian atau coba lagi.' : 'Perubahan tersimpan.'}</p>}
+          {status && <p role={status === 'saved' ? 'status' : 'alert'}>
+            {status === 'invalid-schedule' ? 'Awali setiap jadwal obat dengan jam WIB, misalnya 07:00.'
+              : status === 'error' ? 'Profil belum tersimpan. Periksa isian atau coba lagi.' : 'Perubahan tersimpan.'}
+          </p>}
+          {!editing && <img className="desktop-profile-art" src="/ungu/caregiver-family.svg" width={480} height={208} alt="" />}
         </section>
 
         <McuResults full />
 
+      <div className="profile-care">
         {/* Sensor status */}
         <section className="ungu-panel ungu-list-panel">
           <h2 className="ungu-panel-title">{'Status Sensor Smartwear'}</h2>
@@ -144,9 +156,10 @@ export default function ProfilPage() {
               <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-secondary-container"><Icon name="medication" className="text-[18px]" /></div>
               <div><p className="text-sm font-medium">{line.split(' · ')[0]}</p>{line.includes(' · ') && <p className="text-xs text-on-surface-variant">{line.split(' · ').slice(1).join(' · ')}</p>}</div>
             </div>
-            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">{'Terjadwal'}</span>
+            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">{medicationTime(line) ? 'Terjadwal' : 'Jam belum diisi'}</span>
           </div>) : <div className="ungu-profile-row"><p className="flex items-center gap-2.5 text-sm"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-secondary-container"><Icon name="medication" className="text-[18px]" /></span>{'Belum ada jadwal yang ditambahkan.'}</p></div>}
         </div>
+        {schedules.some(line => medicationTime(line)) && <MedicationNotificationSettings />}
       </section>
 
       <section className="ungu-panel ungu-list-panel">
@@ -156,7 +169,7 @@ export default function ProfilPage() {
             <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-tertiary-container"><Icon name="call" className="text-[18px]" /></div>
             <div><p className="text-sm font-medium">{contactName || 'Kontak darurat'}</p><p className="text-xs text-on-surface-variant">{'Kontak tersimpan'}</p></div>
           </div>
-          <span className="text-sm font-medium text-primary">{contactPhone}</span>
+          {contactPhone && <a className="inline-flex min-h-11 items-center text-sm font-medium text-primary" href={`tel:${contactPhone.replace(/[^+\d]/g, '')}`}>{contactPhone}</a>}
         </div> : <div className="ungu-profile-row"><p className="flex items-center gap-2.5 text-sm"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-tertiary-container"><Icon name="call" className="text-[18px]" /></span>{'Belum ada kontak yang ditambahkan.'}</p></div>}
       </section>
 
@@ -173,6 +186,7 @@ export default function ProfilPage() {
           </div>
         </div>
       </section>
+      </div>
     </div>
   </>;
 }

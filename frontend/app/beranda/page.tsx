@@ -14,16 +14,18 @@ export default function HomePage() {
   const { wearerName } = useCaregiverProfile();
   return (
     <>
-      <TopAppBar title="Ringkasan hari ini" subtitle={wearerName ?? elder.name} />
+      <TopAppBar title="Ringkasan hari ini" subtitle={wearerName ?? elder.name} wide />
 
-      <div className="ungu-dashboard motion-panel">
+      <div className="ungu-dashboard desktop-overview motion-panel">
         <div className="min-w-0"><LiveVitals /></div>
-        <aside className="ungu-stack">
+        <aside className="ungu-stack overview-aside">
           <LiveAiSummary />
-          <McuResults />
-          <ChatAssistant />
-          <LiveFallStatus />
-          <AlertSettingsCard compact />
+          <div className="overview-extra">
+            <McuResults />
+            <ChatAssistant />
+            <LiveFallStatus />
+            <AlertSettingsCard compact />
+          </div>
         </aside>
       </div>
     </>

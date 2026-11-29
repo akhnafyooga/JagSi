@@ -55,6 +55,55 @@ body {
 .ungu-panel { overflow-wrap: anywhere; }
 @media(min-width: 850px){ .ungu-dashboard { grid-template-columns: minmax(0,1.65fr) minmax(300px,1fr); } }
 
+.overview-extra, .profile-care { display: contents; }
+.desktop-profile-art, .landing-story-artwork { display: none; }
+
+@media (min-width: 1024px) {
+  header[data-wide-dashboard], .ungu-page-heading[data-wide-dashboard], .desktop-overview, .desktop-profile {
+    width: 100%;
+    max-width: 1680px;
+    margin-inline: auto;
+    padding-inline: var(--jagsi-gutter);
+  }
+  .ungu-page-heading[data-wide-dashboard] { padding-block: 36px 28px; }
+  .ungu-page-heading[data-wide-dashboard] h1 { font-size: clamp(44px, 4vw, 64px); }
+  .desktop-overview, .desktop-profile {
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+    gap: clamp(24px, 2.5vw, 40px);
+  }
+  .desktop-overview .overview-aside { display: contents; }
+  .desktop-overview .overview-extra {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+  .desktop-profile > .wrist-guide { grid-column: 1 / -1; }
+  .desktop-profile > .wrist-guide > dl { max-width: 640px; }
+  .desktop-profile > .wrist-guide:has(.desktop-profile-art) {
+    position: relative;
+    grid-template-columns: minmax(0, 56%);
+    min-height: 260px;
+    align-content: center;
+  }
+  .desktop-profile-art {
+    display: block;
+    position: absolute;
+    inset-inline-end: var(--jagsi-panel-padding);
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    width: min(40%, 480px);
+    height: auto;
+    pointer-events: none;
+  }
+  .desktop-profile .profile-care { display: grid; gap: 20px; min-width: 0; }
+}
+
+@media (min-width: 1440px) {
+  .desktop-overview .overview-extra { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
 .ungu-nav-pill {
   display: inline-flex;
   min-height: 44px;
@@ -426,6 +475,37 @@ body {
 .landing-story > div { padding:clamp(24px,3.5vw,40px); }
 .landing-story h2 { font:700 clamp(23px,3vw,38px)/1.08 'Bricolage Grotesque',sans-serif; letter-spacing:-.025em; text-wrap:balance; }
 .landing-story p { margin-top:8px; color:#f0e6fb; font-size:.9rem; }
+@media (min-width: 1024px) {
+  .landing-story > img { display: none; }
+  .landing-story-artwork { display: block; position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; }
+}
+
+@media (min-width: 1024px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .landing-story { transition: scale .3s ease; }
+  .landing-story:hover { scale: 1.025; z-index: 1; }
+  .runner-leg { transform-origin: 345px 321px; }
+  .runner-arm-front { transform-origin: 356px 249px; }
+  .runner-arm-back { transform-origin: 349px 256px; }
+  .runner-shadow { transform-origin: 355px 410px; }
+  .phone-arm { transform-origin: 199px 304px; }
+  .phone-head { transform-origin: 200px 277px; }
+  .landing-story:hover .runner { animation: runner-bob .34s ease-in-out infinite; }
+  .landing-story:hover .runner-shadow { animation: runner-shadow .34s ease-in-out infinite; }
+  .landing-story:hover .runner-leg, .landing-story:hover .runner-arm { animation: runner-stride .68s ease-in-out infinite; }
+  .landing-story:hover :is(.runner-leg-back, .runner-arm-front) { animation-delay: -.34s; }
+  .landing-story:hover .phone-arm { animation: phone-lift 2.4s ease-in-out infinite; }
+  .landing-story:hover .phone-head { animation: phone-look 2.4s ease-in-out infinite; }
+  .landing-story:hover .phone-thumb { animation: phone-tap 2.4s ease-in-out infinite; }
+  .landing-story:hover .phone-screen-lines { animation: phone-scroll 2.4s ease-in-out infinite; }
+}
+
+@keyframes runner-bob { 0%, 100% { translate: 0 0; } 50% { translate: 5px -13px; } }
+@keyframes runner-shadow { 0%, 100% { scale: 1; opacity: .55; } 50% { scale: .85; opacity: .3; } }
+@keyframes runner-stride { 0%, 100% { rotate: -31deg; } 50% { rotate: 31deg; } }
+@keyframes phone-lift { 0%, 100% { rotate: 0deg; } 26%, 82% { rotate: -24deg; } }
+@keyframes phone-look { 0%, 100% { rotate: 0deg; } 28%, 82% { rotate: 9deg; } }
+@keyframes phone-tap { 0%, 36%, 58%, 76%, 100% { translate: 0 0; } 47%, 67% { translate: 7px -6px; } }
+@keyframes phone-scroll { 0%, 39%, 100% { translate: 0 0; } 55%, 63% { translate: 0 -7px; } 76% { translate: 0 -14px; } }
 body:has(.landing-setup-anchor) .site-footer-inner { padding-bottom:calc(74px + env(safe-area-inset-bottom)); }
 @media(min-width:760px) { .landing-story-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .landing-story { aspect-ratio:1.38; } }
 @media(prefers-reduced-motion:reduce) { .landing-setup-link[data-floating=true] { animation:none; } }
