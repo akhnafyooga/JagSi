@@ -158,7 +158,11 @@ curl -s 127.0.0.1:8000/api/health
 ```
 
 `/api/health` reports `"ingest": "mqtt"` even in simulated mode. The MQTT
-bridge is not started when `JAGSI_LOCAL_VITALS` is set, so this can be ignored.
+bridge is not started when `JAGSI_LOCAL_VITALS` is set; `"watch_source": "local"`
+in the same response confirms the simulated feed is the one running.
+
+To show the Wokwi watch on this deployment instead of the simulated feed, follow
+[`deploy-azure-vm-wokwi.md`](deploy-azure-vm-wokwi.md).
 
 ## 4. Frontend (Next.js)
 

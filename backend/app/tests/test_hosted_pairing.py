@@ -95,3 +95,26 @@ def test_missing_bearer_token_rejected(monkeypatch, tmp_path):
     with pytest.raises(HTTPException) as exc:
         asyncio.run(redeem(CODE, "", database))
     assert exc.value.status_code == 401
+
+
+def test_wokwi_watch_also_allows_shared_pairing(monkeypatch, tmp_path):
+    # The Azure VM can take its readings from the Wokwi watch instead of the
+    # backend's own simulated feed. Those readings are fictional too, so the
+    # shared code must keep working there.
+    database = _env(monkeypatch, tmp_path, "presenter")
+    monkeypatch.delenv("JAGSI_LOCAL_VITALS")
+    monkeypatch.setenv("JAGSI_HOSTED_WOKWI", "1")
+    asyncio.run(redeem(CODE, "Bearer presenter-token", database))
+
+    with sqlite3.connect(database) as connection:
+        rows = connection.execute("SELECT user_id FROM hosted_demo_pairing").fetchall()
+    assert rows == [("presenter",)]
+
+
+def test_pairing_is_off_without_a_simulated_watch(monkeypatch, tmp_path):
+    database = _env(monkeypatch, tmp_path, "presenter")
+    monkeypatch.delenv("JAGSI_LOCAL_VITALS")
+    monkeypatch.setenv("JAGSI_HOSTED_WOKWI", "0")
+    with pytest.raises(HTTPException) as caught:
+        asyncio.run(redeem(CODE, "Bearer presenter-token", database))
+    assert caught.value.status_code == 404

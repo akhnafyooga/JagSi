@@ -108,6 +108,12 @@ assistant = HealthAssistant(store, settings)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     profile = os.getenv("JAGSI_LOCAL_VITALS")
+    if profile and os.getenv("JAGSI_HOSTED_WOKWI", "").strip().lower() in {"1", "true", "yes", "on"}:
+        # Both would write readings for the same device id into the same table.
+        raise RuntimeError(
+            "JAGSI_LOCAL_VITALS and JAGSI_HOSTED_WOKWI are both set. Pick one watch source; "
+            "see docs/deploy-azure-vm-wokwi.md."
+        )
     if profile:
         from .simulated_vitals import PROFILES, stream
 
@@ -158,12 +164,21 @@ def local_progress(device_id: str) -> Dict[str, Any]:
         raise HTTPException(503, "Trend model unavailable") from exc
 
 
+def _watch_source() -> str:
+    from .hosted_pairing import simulated_watch_source
+
+    return simulated_watch_source() or "device"
+
+
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
     return {
         "status": "ok",
         "server_time": utcnow(),
         "ingest": settings.ingest_mode,
+        # "local": the backend generates the readings itself and ingest is idle.
+        # "wokwi": readings come from the Wokwi watch through `ingest`.
+        "watch_source": _watch_source(),
         "broker": (
             settings.azure_iothub_hostname
             if settings.azure

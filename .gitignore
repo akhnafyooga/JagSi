@@ -52,3 +52,7 @@ backend/.env.demo
 
 .venv-llm/
 /backend/ml/qwen-base.safetensors
+
+# Python virtual environments anywhere in the repo (backend/venv was nearly committed)
+venv/
+.venv/
