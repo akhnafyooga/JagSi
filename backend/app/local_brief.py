@@ -1,9 +1,11 @@
 """Local-only, bounded language generation for Indonesian caregiver briefs."""
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1] / "data" / "llm"
+BACKEND = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get("JAGSI_LLM_ROOT", BACKEND / "data" / "llm")).resolve()
 SYSTEM = ("Tulis ringkasan harian keluarga dalam poin. Pertahankan placeholder NAME dan FACTS. "
           "Dahulukan peringatan aktif. Sesuaikan langkah dengan sumber bacaan dan tanda LDL.")
 MODEL_ID = "JagSi-Brief-Qwen-0.5B-LoRA-v1"
@@ -27,6 +29,34 @@ def plans(state):
     return [start + "\n" + end for start in starts for end in ends]
 
 
+def inference_plans(state):
+    """Combine independent wording choices while keeping all facts in verified slots."""
+    openings = [
+        "Kabar NAME hari ini",
+        "Catatan harian NAME",
+        "Yang perlu diketahui tentang NAME hari ini",
+    ]
+    if state["alert"]:
+        return [
+            f"- **{opening}.** FACTS\n- **Langkah sekarang.** ACTION"
+            for opening in openings
+        ]
+    habits = (
+        ["Mulai dari kondisi yang terlihat sekarang.", "Gunakan catatan jam sebagai konteks saat merencanakan kegiatan."]
+        if state["watch"] == "aktual" else
+        ["Mulai dengan menanyakan kabar NAME.", "Sesuaikan rencana dengan kondisi NAME hari ini."]
+    )
+    meals = (
+        ["Untuk menu hari ini, pertimbangkan pilihan berikut.", "Jika sesuai dengan anjuran yang sudah diberikan, berikut contoh menunya."]
+        if state["ldl_high"] else
+        ["Berikut contoh menu sehari yang bisa disesuaikan.", "Butuh ide untuk tiga waktu makan? Berikut contohnya."]
+    )
+    return [
+        f"- **{opening}.** FACTS\n- **Kebiasaan hari ini.** {habit} HABITS\n- **Pilihan makan.** {meal} MEALS"
+        for opening in openings for habit in habits for meal in meals
+    ]
+
+
 def prompt(tokenizer, state):
     return tokenizer.apply_chat_template([
         {"role": "system", "content": SYSTEM},
@@ -48,12 +78,15 @@ def load_local():
     return tok, model.eval()
 
 
-def compose(state, wearer, facts):
-    """Greedy constrained decoding. Fast-forward tokens shared by all legal completions."""
+def compose(state, wearer, facts, *, variant=0):
+    """Constrained decoding over ONE blueprint. Same evidence in (same
+    variant seed), same skeleton out. No greedy-vs-sampled split, so the
+    worker can never serve a skeleton drawn for different evidence."""
     import torch
     tok, model = load_local()
     prefix = prompt(tok, state)
-    candidates = plans(state)
+    candidates = inference_plans(state)
+    rng = torch.Generator(device="cpu").manual_seed(variant)
     sequences = [(tok.encode(text, add_special_tokens=False) + [tok.eos_token_id], text)
                  for text in candidates]
     generated = []
@@ -66,7 +99,12 @@ def compose(state, wearer, facts):
             else:
                 ids = torch.tensor([prefix + generated], device=model.device)
                 logits = model(ids).logits[0, -1]
-                token = options[int(logits[options].argmax())]
+                choices = logits[options].float().cpu()
+                # Evidence-seeded draw: identical inputs always take the
+                # same branch here. Exploration floor keeps an overconfident
+                # adapter from collapsing every compatible skeleton to one.
+                weights = .65 * torch.softmax(choices / 2, dim=0) + .35 / len(options)
+                token = options[int(torch.multinomial(weights, 1, generator=rng))]
             generated.append(token)
             sequences = [(tokens, text) for tokens, text in sequences if tokens[position] == token]
     return sequences[0][1].replace("NAME", wearer).replace("FACTS", facts)
