@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 
 import { Icon } from './Icon';
 import { StatusBanner } from './StatusBanner';
+import { LiveHeartTrace } from './LiveHeartTrace';
 import { VitalCard } from './VitalCard';
 
 const BANNER_TITLE = {
@@ -31,7 +32,7 @@ const CONNECTION_CHIP = {
  * to tell a reassuring reading from a reading that simply stopped arriving.
  */
 export function LiveVitals() {
-  const { connection, vitals, usingMockData, lastUpdate, deviceState, error } = useLiveVitals();
+  const { connection, vitals, usingMockData, lastUpdate, deviceState, error } = useLiveVitals(true);
   const chip = CONNECTION_CHIP[connection];
   const tone = connection === 'stale' ? 'warning' : usingMockData ? 'normal' : overallTone(vitals);
 
@@ -53,24 +54,23 @@ export function LiveVitals() {
     return () => request.abort();
   }, [lastUpdate]);
   const heart = vitals.find(v => v.id === 'heart-rate');
-  const end = Date.parse(history[history.length - 1]?.received_at ?? '');
-  const samples = history.filter(p => p.heart_rate !== null && Date.parse(p.received_at) >= end - 120000);
-  const values = samples.map(p => p.heart_rate as number);
-  const low = Math.min(...values) - 3;
-  const range = Math.max(...values) + 3 - low;
-  const start = Date.parse(samples[0]?.received_at ?? '');
-  const line = samples.map((p, i) => `${(Date.parse(p.received_at)-start)/Math.max(1,end-start)*600},${115-(values[i]-low)/range*110}`).join(' ');
 
   return (
     <>
       <section className="ungu-heart">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2>Detak jantung · 2 menit</h2><small title={error ?? undefined}>{chip.label}{heart?.simulated && ' · Simulasi'}</small></div>
-        <p className="ungu-number">{heart?.value ?? '—'} <span>bpm</span></p>
+        <div className="live-heart-heading">
+          <p className="ungu-number">
+            {heart?.value == null ? <span>Belum ada data</span> : <>{heart.value} <span>bpm</span></>}
+          </p>
+          <svg className="live-heart-illustration" viewBox="0 0 72 28" role="img" aria-label="Ilustrasi denyut jantung">
+            <path d="M1 16h15l5-4 5 4h5l4 4 6-17 6 22 5-9h19" />
+          </svg>
+        </div>
         <p>{heart?.statusLabel} · {lastUpdate ? formatTimestamp(lastUpdate) : 'Menunggu perangkat'}</p>
-        {!usingMockData && samples.length > 1 ? <figure>
-          <svg viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="Tren detak jantung dari pembacaan tersimpan"><polyline points={line} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" /></svg>
-          <figcaption>{formatTimestamp(samples[0].received_at)} — {formatTimestamp(samples[samples.length-1].received_at)}</figcaption>
-        </figure> : <p className="my-6">Menunggu riwayat detak jantung.</p>}
+        {!usingMockData
+          ? <LiveHeartTrace history={history} readingAt={lastUpdate} connected={connection === 'live'} />
+          : <p className="my-6">Menunggu riwayat detak jantung.</p>}
       </section>
       <div id="tanda-vital" className="monitor-details scroll-mt-28"><StatusBanner
         tone={tone}

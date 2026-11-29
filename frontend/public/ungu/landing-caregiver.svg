@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="440" viewBox="0 0 600 440"><rect width="600" height="440" fill="#39284d"/><path d="M300 440V244a135 135 0 0 1 270 0v196" fill="#795f96"/><path d="M432 110v330M300 259h270" stroke="#594572" stroke-width="5"/><path d="M0 354q160-58 303 7t297 8v71H0" fill="#261a38"/><g id="Reader"><path d="M108 440v-72q9-64 71-66l63 16q46 12 54 122" fill="#a183c5"/><path d="M175 269q-6-28 14-39 27-14 43 8l5 23q2 32-28 37-24 3-34-29" fill="#d39471"/><path d="M173 267q-19-26 2-41 21-15 48-2l13 21q-23-18-51 2l-6 20" fill="#251832"/><path d="m185 332 44 31 42-5" fill="none" stroke="#d39471" stroke-linecap="round" stroke-width="17"/><g id="Phone"><rect x="257" y="310" width="52" height="79" rx="9" fill="#211337" stroke="#cdb8e4" stroke-width="3"/><path d="M266 350h8l5-11 6 20 6-9h9" stroke="#f56e36" fill="none" stroke-width="3" stroke-linejoin="round"/></g></g><g id="Signal" fill="none" stroke="#e9d5ff" stroke-width="3"><path d="M320 316q15 9 17 25m-10-36q24 12 27 38" stroke-linecap="round"/></g><style>
+#Reader{animation:reader-shift 5s ease-in-out infinite;transform-origin:200px 390px}
+#Phone{animation:phone-tilt 5s ease-in-out infinite;transform-origin:260px 361px}
+#Signal{animation:signal-breathe 5s ease-in-out infinite}
+@keyframes reader-shift{0%,100%{transform:rotate(0)}50%{transform:rotate(-2deg)}}
+@keyframes phone-tilt{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg)}}
+@keyframes signal-breathe{0%,100%{opacity:.28}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){svg g{animation:none!important}}
+</style></svg>

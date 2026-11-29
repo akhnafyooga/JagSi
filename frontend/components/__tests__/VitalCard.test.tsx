@@ -11,7 +11,7 @@ const vital: Vital = {
   icon: 'favorite',
   tone: 'normal',
   statusLabel: 'Normal',
-  note: 'Rentang normal 60–100 bpm',
+  note: 'Rentang normal 60-100 bpm',
 };
 
 describe('VitalCard', () => {

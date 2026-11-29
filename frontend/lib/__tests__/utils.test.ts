@@ -17,7 +17,7 @@ describe('cn', () => {
 });
 
 describe('classifyHeartRate', () => {
-  it('is normal within 60–100 bpm', () => {
+  it('is normal within 60-100 bpm', () => {
     expect(classifyHeartRate(78)).toBe('normal');
   });
 

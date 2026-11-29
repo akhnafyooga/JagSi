@@ -21,7 +21,7 @@ export function VitalCard({ vital }: { vital: Vital }) {
         <div className={cn('flex h-9 w-9 items-center justify-center rounded-xl', toneIcon[vital.tone])}>
           <Icon name={vital.icon} className="text-[20px]" />
         </div>
-        <span
+        <span key={vital.tone} data-vital-highlight
           className={cn(
             'rounded-full border px-2 py-0.5 text-xs font-semibold',
             toneChip[vital.tone],

@@ -27,7 +27,7 @@ export const vitals: Vital[] = [
     icon: 'favorite',
     tone: 'normal',
     statusLabel: 'Normal',
-    note: 'Rentang normal 60–100 bpm',
+    note: 'Rentang normal 60-100 bpm',
   },
   {
     id: 'spo2',
@@ -47,7 +47,7 @@ export const vitals: Vital[] = [
     icon: 'thermostat',
     tone: 'normal',
     statusLabel: 'Normal',
-    note: 'Rentang normal 36.5–37.5°C',
+    note: 'Rentang normal 36.5-37.5°C',
   },
   {
     id: 'battery',
@@ -114,21 +114,21 @@ export const medications: Medication[] = [
     id: 'm1',
     name: 'Amlodipine 5mg',
     dose: '1 tablet',
-    schedule: '07.00 — setelah sarapan',
+    schedule: '07.00 (setelah sarapan)',
     taken: true,
   },
   {
     id: 'm2',
     name: 'Losartan 50mg',
     dose: '1 tablet',
-    schedule: '12.00 — siang hari',
+    schedule: '12.00 (siang hari)',
     taken: false,
   },
   {
     id: 'm3',
     name: 'Simvastatin 20mg',
     dose: '1 tablet',
-    schedule: '20.00 — malam hari',
+    schedule: '20.00 (malam hari)',
     taken: false,
   },
 ];

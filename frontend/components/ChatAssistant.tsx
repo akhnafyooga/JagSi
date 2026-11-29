@@ -25,7 +25,7 @@ export function ChatAssistant() {
         ))}
       </div>
       <div aria-live="polite">
-        {selected !== null && <p className="rounded-xl bg-primary-container p-4 text-sm">{topics[selected].answer}</p>}
+        {selected !== null && <p key={selected} className="motion-panel rounded-xl bg-primary-container p-4 text-sm">{topics[selected].answer}</p>}
       </div>
     </section>
   );

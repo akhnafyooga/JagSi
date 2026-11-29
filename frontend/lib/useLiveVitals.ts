@@ -34,6 +34,13 @@ export interface LiveVitals {
   error: string | null;
 }
 
+// This short-lived snapshot bridges the setup-to-dashboard client navigation.
+let firstReading: LiveVitals | null = null;
+
+export function rememberFirstReading(reading: LiveVitals) {
+  firstReading = reading;
+}
+
 const REFRESH_MS = 5000;
 const MAX_READING_AGE_MS = 10000;
 
@@ -54,8 +61,10 @@ function isFresh(timestamp: string | null) {
  * through `usingMockData` so the UI can say so instead of pretending the numbers
  * are real.
  */
-export function useLiveVitals(): LiveVitals {
-  const [state, setState] = useState<LiveVitals>({
+export function useLiveVitals(useSetupReading = false): LiveVitals {
+  const [state, setState] = useState<LiveVitals>(() => {
+    if (useSetupReading && firstReading && isFresh(firstReading.lastUpdate)) return firstReading;
+    return {
     connection: 'connecting',
     vitals: mockVitals,
     alerts: mockAlerts,
@@ -63,12 +72,14 @@ export function useLiveVitals(): LiveVitals {
     lastUpdate: null,
     deviceState: null,
     error: null,
+    };
   });
 
   // Held in a ref so the polling fallback does not re-subscribe on every render.
-  const everConnected = useRef(false);
+  const everConnected = useRef(!state.usingMockData);
 
   useEffect(() => {
+    if (useSetupReading) firstReading = null;
     const controller = new AbortController();
     let stream: EventSource | null = null;
     let poll: ReturnType<typeof setInterval> | null = null;
@@ -166,7 +177,7 @@ export function useLiveVitals(): LiveVitals {
       clearInterval(freshness);
       if (poll !== null) clearInterval(poll);
     };
-  }, []);
+  }, [useSetupReading]);
 
   return state;
 }

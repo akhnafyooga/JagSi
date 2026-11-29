@@ -221,6 +221,7 @@ def telemetry_history(device_id: str, limit: int = 60) -> Dict[str, Any]:
                 "spo2": r["spo2"],
                 "body_temperature": r["body_temperature"],
                 "accel_peak_g": r["accel_peak_g"],
+                "simulated": bool(r["simulated"]),
             }
             for r in rows
         ],

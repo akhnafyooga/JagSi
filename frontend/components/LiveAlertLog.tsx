@@ -90,6 +90,7 @@ export function LiveAlertLog() {
                 time={formatTimestamp(alert.received_at)}
                 action={
                   open && ctx ? (
+                    <>
                     <button
                       type="button"
                       disabled={pending}
@@ -98,6 +99,8 @@ export function LiveAlertLog() {
                     >
                       {pending ? 'Mengirim…' : 'Saya tangani'}
                     </button>
+                    {ctx.acknowledgementFailed === alert.alert_id && <p role="status">Konfirmasi belum terkirim. Coba lagi.</p>}
+                    </>
                   ) : null
                 }
               />

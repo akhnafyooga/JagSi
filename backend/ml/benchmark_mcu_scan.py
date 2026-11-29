@@ -28,6 +28,16 @@ CASES = [
         ("LDL cholesterol 88 mg/dL <100", "LDL cholesterol", "88", "mg/dL", "<100", ""),
         ("ALT 24 U/L 7-56", "ALT", "24", "U/L", "7-56", ""),
     ]),
+    # Quest personal-factors layout: 4-column table line + Collected: date.
+    # Ground truth mirrors the rehearsal record. Four rows fit the 440pt
+    # benchmark page; BMI/parental-history parsing is pinned in
+    # test_mcu_quest.py instead.
+    ("Quest Demo", "Collected: 04/28/2014 / 10:00 EDT", "pdf", [
+        ("Glucose 115 H mg/dL 65-99", "Serum glucose", "115", "mg/dL", "65-99", "H"),
+        ("Hemoglobin A1c 6.1 H % <5.7", "HbA1c", "6.1", "%", "<5.7", "H"),
+        ("SYSTOLIC BLOOD PRESSURE 106 mmHg", "Systolic blood pressure", "106", "mmHg", "", ""),
+        ("DIASTOLIC BLOOD PRESSURE 65 mmHg", "Diastolic blood pressure", "65", "mmHg", "", ""),
+    ]),
 ]
 
 

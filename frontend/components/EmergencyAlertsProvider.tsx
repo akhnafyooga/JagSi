@@ -139,6 +139,7 @@ export function EmergencyAlertsProvider({ children, elderName, alarm, createSock
           elderName={displayName}
           pending={alerts.pending.includes(current.alert_id)}
           ringing={ringing}
+          failure={alerts.acknowledgementFailed === current.alert_id}
           onAcknowledge={(id) => void alerts.acknowledge(id)}
           onMute={silence}
         />

@@ -14,6 +14,7 @@ interface EmergencyAlertOverlayProps {
   elderName: string;
   pending: boolean;
   ringing: boolean;
+  failure?: boolean;
   onAcknowledge(alertId: string): void;
   onMute(): void;
 }
@@ -38,6 +39,7 @@ export function EmergencyAlertOverlay({
   elderName,
   pending,
   ringing,
+  failure,
   onAcknowledge,
   onMute,
 }: EmergencyAlertOverlayProps) {
@@ -56,7 +58,7 @@ export function EmergencyAlertOverlay({
       >
         <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-on-error" />
+            <span className="h-2 w-2 rounded-full bg-on-error" />
             Peringatan darurat
           </span>
           <span>Diterima {formatTimestamp(alert.received_at)}</span>
@@ -92,6 +94,7 @@ export function EmergencyAlertOverlay({
           <p className="mt-4 text-center text-xs font-medium">+{others} peringatan lain menunggu</p>
         ) : null}
 
+        {failure && <p role="status" className="mt-4 text-sm">Konfirmasi belum terkirim. Coba lagi.</p>}
         <div className="ungu-emergency-actions">
           <button
             type="button"

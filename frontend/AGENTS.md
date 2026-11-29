@@ -6,7 +6,7 @@ These rules apply throughout the Next.js App Router frontend. Use TypeScript, Re
 
 - Make the caregiver’s next decision easy to find. Group each reading with its label, unit, time and status. Give active alerts priority over routine summaries.
 - Use a descriptive page heading and ordered section headings. Give each section one primary action when an action is needed. Keep supporting text short and in the interface’s language.
-- Prefer the Tailwind spacing scale: 2 for related items, 3–4 within cards, 4–6 between groups. Align section edges and baselines. Use Inter with weight and size to distinguish headings, readings and metadata.
+- Prefer the Tailwind spacing scale: 2 for related items, 3 to 4 within cards, 4 to 6 between groups. Align section edges and baselines. Use Inter with weight and size to distinguish headings, readings and metadata.
 - Preserve the shared 430px dashboard shell unless the task changes the layout. Coordinate wider layouts with BottomNav, overlays and the main content padding. Check that fixed navigation clears the final action.
 
 ## Visual restraint and reuse

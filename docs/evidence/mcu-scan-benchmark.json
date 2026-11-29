@@ -226,5 +226,98 @@
     },
     "rows_match": true,
     "date_match": true
+  },
+  {
+    "person": "Quest Demo",
+    "format": "pdf",
+    "expected": [
+      [
+        "Serum glucose",
+        "115",
+        "mg/dL",
+        "65-99",
+        "H"
+      ],
+      [
+        "HbA1c",
+        "6.1",
+        "%",
+        "<5.7",
+        "H"
+      ],
+      [
+        "Systolic blood pressure",
+        "106",
+        "mmHg",
+        "",
+        ""
+      ],
+      [
+        "Diastolic blood pressure",
+        "65",
+        "mmHg",
+        "",
+        ""
+      ]
+    ],
+    "extracted": {
+      "rows": [
+        {
+          "group": "Blood glucose",
+          "label": "Serum glucose",
+          "source_label": "Glucose",
+          "page": 1,
+          "source": "Glucose 115 H mg/dL 65-99",
+          "value": "115",
+          "flag": "H",
+          "unit": "mg/dL",
+          "range": "65-99"
+        },
+        {
+          "group": "Blood glucose",
+          "label": "HbA1c",
+          "source_label": "Hemoglobin A1c",
+          "page": 1,
+          "source": "Hemoglobin A1c 6.1 H % <5.7",
+          "value": "6.1",
+          "flag": "H",
+          "unit": "%",
+          "range": "<5.7"
+        },
+        {
+          "group": "Vital signs",
+          "label": "Systolic blood pressure",
+          "source_label": "SYSTOLIC BLOOD PRESSURE",
+          "page": 1,
+          "source": "SYSTOLIC BLOOD PRESSURE 106 mmHg",
+          "value": "106",
+          "flag": "",
+          "unit": "mmHg",
+          "range": ""
+        },
+        {
+          "group": "Vital signs",
+          "label": "Diastolic blood pressure",
+          "source_label": "DIASTOLIC BLOOD PRESSURE",
+          "page": 1,
+          "source": "DIASTOLIC BLOOD PRESSURE 65 mmHg",
+          "value": "65",
+          "flag": "",
+          "unit": "mmHg",
+          "range": ""
+        }
+      ],
+      "date_evidence": [
+        {
+          "page": 1,
+          "source": "Collected: 04/28/2014 / 10:00 EDT"
+        }
+      ],
+      "methods": [
+        "PDF text"
+      ]
+    },
+    "rows_match": true,
+    "date_match": true
   }
 ]
