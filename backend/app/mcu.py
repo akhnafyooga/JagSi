@@ -20,17 +20,30 @@ TESTS = (
     (r"hdl cholesterol|kolesterol hdl|hdl", "Lipid profile", "HDL cholesterol"),
     (r"ldl cholesterol(?: \(calculated\)| calc)?|kolesterol ldl|ldl", "Lipid profile", "LDL cholesterol"),
     (r"triglycerides|trigliserida", "Lipid profile", "Triglycerides"),
+    (r"non[\s-]?hdl cholesterol|non-hdl", "Lipid profile", "Non-HDL cholesterol"),
+    (r"cholesterol/hdl ratio(?: \(calculated\))?|rasio.*kolesterol|cholesterol ratio", "Lipid profile", "Cholesterol/HDL ratio"),
     (r"creatinine,? serum|kreatinin|creatinine", "Kidney panel", "Creatinine"),
     (r"bun|ureum|urea", "Kidney panel", "Urea / BUN (see source)"),
     (r"ast\s*\(sgot\)|sgot|ast", "Liver panel", "AST"),
     (r"alt\s*\(sgpt\)|sgpt|alt", "Liver panel", "ALT"),
+    # Quest personal-factors table and header fields. Multi-word labels are
+    # matched whole: a bare prefix ("HEIGHT" in "HEIGHT FEET") would leave
+    # the unit word in the value position and fail the VALUE match.
+    (r"systolic blood pressure|systolic|tekanan.*atas|sistol", "Vital signs", "Systolic blood pressure"),
+    (r"diastolic blood pressure|diastolic|tekanan.*bawah|diastol", "Vital signs", "Diastolic blood pressure"),
+    (r"calculated bmi|indeks massa|\bbmi\b", "Body measurements", "BMI"),
+    (r"\bweight\b|berat badan", "Body measurements", "Weight"),
+    (r"height (?:feet|inches)|\bheight\b|tinggi badan", "Body measurements", "Height"),
+    (r"treatment.*high b\.?p\.?|terapi.*darah|pengobatan.*darah", "History", "BP treatment"),
+    (r"parental.*diab|riwayat.*diab|family.*diab", "History", "Parental diabetes history"),
+    (r"\bfasting\b|puasa(?!.*glukosa|.*gula darah)", "Specimen", "Fasting status"),
 )
 VALUE = re.compile(
-    r"^\s*(?P<value>[<>≤≥]?\s*\d+(?:[.,]\d+)?|negative|positive|negatif|positif)"
+    r"^\s*(?P<value>[<>≤≥]?\s*\d+(?:[.,]\d+)?|negative|positive|negatif|positif|yes|no|ya|tidak)"
     r"\s*(?P<flag>high|low|tinggi|rendah|[HL](?![a-z]))?",
     re.I,
 )
-UNIT = re.compile(r"mg/dL|g/dL|mmol/L|IU/L|U/L|%|[x×]10[Ee^]?\d+/[uµ]L", re.I)
+UNIT = re.compile(r"mg/dL|g/dL|mmol/L|IU/L|U/L|%|mmHg|mm Hg|lbs|lb|kg|cm|ft|in|[x×]10[Ee^]?\d+/[uµ]L", re.I)
 RANGE = re.compile(
     r"^\s*(\d+(?:[.,]\d+)?\s*[-–]\s*\d+(?:[.,]\d+)?"
     r"|(?:[<>]\s*OR\s*=|[<>]=?|[≤≥])\s*\d+(?:[.,]\d+)?)", re.I,
@@ -57,6 +70,46 @@ def parse_line(line: str, page: int):
         return {"group": group, "label": label, "source_label": name.group(), "page": page,
                 "source": line, **fields}
     return None
+
+
+def parse_multi(line: str, page: int):
+    """Split a wide table row holding several tests (Quest personal-factors
+    layout joins 4 cells into one OCR line). Returns every match found, in
+    left-to-right order, each with its own source span."""
+    found = []
+    rest, offset = line, 0
+    while rest.strip():
+        matched = False
+        for pattern, group, label in TESTS:
+            name = re.match(rf"^\s*({pattern})(?=\s|:|$)", rest, re.I)
+            if not name:
+                continue
+            tail = rest[name.end():].lstrip(" :")
+            match = VALUE.match(tail)
+            if not match:
+                continue
+            fields = {key: (value or "").strip() for key, value in match.groupdict().items()}
+            remainder = tail[match.end():].strip()
+            unit = UNIT.match(remainder)
+            limits = RANGE.match(remainder[unit.end():] if unit else remainder)
+            if not unit and limits:
+                unit = UNIT.match(remainder[limits.end():].lstrip())
+            fields["unit"] = unit.group() if unit else ""
+            fields["range"] = limits.group(1) if limits else ""
+            span = rest[:name.end() + match.end()].strip()
+            found.append({"group": group, "label": label, "source_label": name.group(),
+                          "page": page, "source": span, **fields})
+            rest = remainder[unit.end() if unit else (limits.end() if limits else 0):].lstrip()
+            rest = re.sub(r"^[|·•\-–—:;]+", "", rest).lstrip()
+            matched = True
+            break
+        if not matched:
+            # Skip one token so an unrecognized cell cannot swallow the rest.
+            token = re.match(r"\s*\S+", rest)
+            if not token:
+                break
+            rest = rest[token.end():]
+    return found
 
 
 def lines_from_boxes(boxes, tolerance):
@@ -128,10 +181,12 @@ def extract(data):
             methods.add("Image OCR")
     for number, lines in enumerate(pages, 1):
         for line in lines:
-            row = parse_line(line, number)
-            if row:
-                results.append(row)
-            if re.search(r"date issued|date collected|tanggal pengambilan|tanggal pemeriksaan|tanggal terbit", line, re.I):
+            rows = parse_multi(line, number)
+            if rows:
+                results.extend(rows)
+            elif parse_line(line, number):
+                results.append(parse_line(line, number))
+            if re.search(r"date issued|date collected|collected:|collection date|specimen.*collected|tanggal pengambilan|tanggal pemeriksaan|tanggal terbit|tanggal pengambilan spesimen", line, re.I):
                 dates.append({"page": number, "source": line})
     return {"rows": results, "date_evidence": dates, "methods": sorted(methods)}
 
