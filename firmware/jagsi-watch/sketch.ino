@@ -146,6 +146,10 @@
 // generator in backend/demo/train_trends.py: a linear change over 60 telemetry
 // readings (2 minutes at the 2 s interval), then hold.
 #define SCENARIO_RAMP_MS  120000UL
+// "scenario <name> fast" for presentations: same change and noise, 10 s ramp.
+// The trend model still reports it (its features compare the first and last
+// readings of the window), as long as about 2 minutes of readings came before.
+#define SCENARIO_FAST_RAMP_MS 10000UL
 #define HEALTH_LOG_MS     10000UL
 
 // ------------------------------------------------------------------
@@ -209,6 +213,7 @@ unsigned long lastHealthMs = 0;
 enum Scenario { SC_OFF, SC_STABLE, SC_RISING_HR, SC_FALLING_SPO2, SC_RISING_TEMP };
 Scenario scenario = SC_OFF;
 unsigned long scenarioStartMs = 0;
+unsigned long scenarioRampMs = SCENARIO_RAMP_MS;
 char serialLine[48];
 uint8_t serialLen = 0;
 
@@ -330,11 +335,12 @@ void readSimulatedVitals() {
 }
 
 // Scenario values: base 75 bpm / 98 % / 36.6 C, one channel ramps linearly over
-// SCENARIO_RAMP_MS and then holds. Called at the telemetry cadence, so every
+// scenarioRampMs (SCENARIO_RAMP_MS, or SCENARIO_FAST_RAMP_MS with "fast") and
+// then holds. Called at the telemetry cadence, so every
 // published reading gets its own noise sample.
 void applyScenario() {
   if (scenario == SC_OFF) return;
-  float k = (float)(millis() - scenarioStartMs) / (float)SCENARIO_RAMP_MS;
+  float k = (float)(millis() - scenarioStartMs) / (float)scenarioRampMs;
   if (k > 1.0f) k = 1.0f;
   float hr = 75.0f, spo2 = 98.0f, temp = 36.6f;
   if (scenario == SC_RISING_HR)    hr   += 25.0f * k;
@@ -777,6 +783,7 @@ void printHelp() {
   Serial.println(F("[HELP] Commands for the Serial Monitor:"));
   Serial.println(F("  scenario stable | rising_hr | falling_spo2 | rising_temperature"));
   Serial.println(F("           2-minute ramp from 75 bpm / 98 % / 36.6 C, then hold"));
+  Serial.println(F("  scenario rising_hr fast   same change in 10 s (for presentations)"));
   Serial.println(F("  scenario off   back to potentiometers and the DS18B20"));
   Serial.println(F("  status         print health counters now"));
   Serial.println(F("  sos            same as pressing the SOS button"));
@@ -804,8 +811,15 @@ void handleSerialLine(char *line) {
   if (!len) return;
 
   if (strncmp(line, "scenario", 8) == 0) {
-    const char *arg = line + 8;
+    char *arg = line + 8;
     while (*arg == ' ') arg++;
+    bool fast = false;
+    size_t argLen = strlen(arg);
+    if (argLen > 5 && !strcmp(arg + argLen - 5, " fast")) {
+      fast = true;
+      arg[argLen - 5] = '\0';
+      for (char *e = arg + argLen - 6; e >= arg && *e == ' '; e--) *e = '\0';
+    }
     Scenario next = SC_OFF;
     if      (!strcmp(arg, "stable"))             next = SC_STABLE;
     else if (!strcmp(arg, "rising_hr"))          next = SC_RISING_HR;
@@ -814,12 +828,14 @@ void handleSerialLine(char *line) {
     else if (strcmp(arg, "off") != 0) { printHelp(); return; }
     scenario = next;
     scenarioStartMs = millis();
+    scenarioRampMs = fast ? SCENARIO_FAST_RAMP_MS : SCENARIO_RAMP_MS;
     if (next == SC_OFF) {
       v.bodyTemp = NAN;                      // wait for a fresh DS18B20 reading
       if (tempOk) tempSensor.requestTemperaturesByAddress(tempAddr);
     }
-    Serial.printf("[SCENARIO] %s%s\n", scenarioName(next),
-                  next == SC_OFF ? "" : " (simulated, ramp 120 s then hold)");
+    if (next == SC_OFF) Serial.printf("[SCENARIO] %s\n", scenarioName(next));
+    else Serial.printf("[SCENARIO] %s (simulated, ramp %lu s then hold)\n",
+                       scenarioName(next), scenarioRampMs / 1000UL);
   } else if (!strcmp(line, "status")) {
     printHealth();
   } else if (!strcmp(line, "sos")) {

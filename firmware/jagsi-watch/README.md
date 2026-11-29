@@ -24,7 +24,7 @@ firmware/test/
 | DS18B20 read by cached address, async conversion | No OneWire bus search inside the 100 ms loop (plan section 6). |
 | Motion values clamped to +/-8 g and +/-500 deg/s | Bounds the JSON. Measured worst case is 1,394 bytes against the 1,600-byte serializer buffer and the 2,048-byte MQTT buffer. Oversized JSON is never truncated, it is not sent and a line is printed. |
 | `[HEALTH]` line every 10 s | Loop time, windows sent, gapped windows, missed samples, largest motion payload. Use it as evidence for R02. |
-| Serial Monitor commands | `scenario stable / rising_hr / falling_spo2 / rising_temperature / off`, `status`, `sos`. For the section 13 demo. |
+| Serial Monitor commands | `scenario stable / rising_hr / falling_spo2 / rising_temperature / off`, optionally followed by `fast`, `status`, `sos`. For the section 13 demo. |
 
 ### About the scenarios
 
@@ -34,6 +34,14 @@ from 75 bpm / 98 % / 36.6 C, then holds. Shape and noise follow
 during training. Present it as a synthetic demo of the pipeline, not as evidence of
 model accuracy. All values keep `sim: true`. Type `scenario off` to return to the
 potentiometers.
+
+For a presentation, add `fast` (for example `scenario rising_hr fast`): the same
+change happens in 10 seconds instead of 2 minutes. The dashboard numbers move right
+away, and the trend model reports the change within about 10 to 20 seconds, provided
+the watch has already sent about 2 minutes of readings (run `scenario stable` before
+presenting). With a fresh start the model still waits for 60 readings. A 10-second
+change is faster than an elderly wearer's vitals would move, so present it as a
+time-compressed simulation.
 
 ## Run it on Wokwi
 
@@ -86,7 +94,7 @@ The free Wokwi tier compiles in a shared build queue, so the first build can tak
 | ML path | Not proven by the slider. Use `backend/scripts/replay_ml_only.py` with Wokwi stopped (plan section 8). |
 | Five SOS presses | Five unique `event_id`s; re-sent every 5 s until acked, max 5 attempts |
 | Gap handling | `[HEALTH] gapped=` stays 0 in steady state. After an MQTT reconnect, windows print `dropped=N` until the gap ages out, then return to 0. |
-| Trend scenarios | `scenario rising_hr` etc. Wait 2 minutes (60 readings) before calling `/progress`. |
+| Trend scenarios | `scenario rising_hr` etc. Wait 2 minutes (60 readings) before calling `/progress`. With `fast` after 2 minutes of `scenario stable`, the verdict follows within about 20 seconds. |
 
 ## Watch the messages without the backend
 
