@@ -1,9 +1,9 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { API_BASE } from '@/lib/api';
 import Link from 'next/link';
-import { reviewedMcuKey } from '@/lib/dailyBrief';
+import { reviewedMcuKey } from '@/lib/reviewedMcu';
 
 type Row = { group: string; label: string; value: string; unit: string; range: string; flag: string; page: number; source: string };
 const empty: Row = { group: 'Other results', label: '', value: '', unit: '', range: '', flag: '', page: 0, source: '' };
@@ -20,6 +20,8 @@ export default function McuPage() {
   const [busy, setBusy] = useState(false);
   const [labDate, setLabDate] = useState('');
   const [confirmed, setConfirmed] = useState(false);
+  const [fromProfile, setFromProfile] = useState(false);
+  useEffect(() => setFromProfile(new URLSearchParams(window.location.search).get('from') === 'profile'), []);
 
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,12 +51,16 @@ export default function McuPage() {
   }
 
   function continueSetup(includeReviewed = false) {
-    sessionStorage.removeItem(reviewedMcuKey);
+    if (!fromProfile && !includeReviewed) sessionStorage.removeItem(reviewedMcuKey);
     if (includeReviewed && confirmed) {
       sessionStorage.setItem(reviewedMcuKey, JSON.stringify({
         lab_date: labDate || null,
-        reviewed_rows: rows.map(({label, value, unit, flag}) => ({label, value, unit, flag})),
+        reviewed_rows: rows.map(({label, value, unit, flag, group, range}) => ({label, value, unit, flag, group, range})),
       }));
+    }
+    if (fromProfile) {
+      window.location.assign('/profil#hasil-mcu');
+      return;
     }
     sessionStorage.setItem('jagsi-preview-intake', 'done');
     window.location.assign('/setup?step=guide');
@@ -67,7 +73,6 @@ export default function McuPage() {
       <p>Add sample results for the person wearing JagSi.</p>
       <div className="space-y-6">
         <form className="ungu-panel wrist-guide motion-panel" onSubmit={upload} aria-busy={busy}>
-          <div className="wrist-guide-counter">02 / MCU intake</div>
           <div className="report-illustration" data-scanning={busy}><img src="/ungu/report-scan.svg" width={302} height={160} alt="" /></div>
           <h2>Upload MCU report</h2>
           <label htmlFor="report">Optional · PDF, JPEG, or PNG · up to 15 MB</label>
@@ -78,7 +83,8 @@ export default function McuPage() {
         </form>
         <div className="ungu-panel">
         <button ref={manual} type="button" className="ungu-action" disabled={busy} onClick={() => { setRows([...rows, { ...empty }]); setConfirmed(false); requestAnimationFrame(() => document.getElementById("test-name-" + rows.length)?.focus()); }}>Enter results manually</button>
-        <button type="button" className="ungu-action" disabled={busy} onClick={() => continueSetup()}>No results available yet</button>
+        {fromProfile ? <Link className="ungu-action" href="/profil#hasil-mcu">Back to profile</Link>
+          : <button type="button" className="ungu-action" disabled={busy} onClick={() => continueSetup()}>No results available yet</button>}
         </div>
         {dateEvidence.length > 0 && <details className="ungu-panel"><summary>Dates found on the report</summary><ul>{dateEvidence.map((item, index) => <li key={index}>Page {item.page} · {item.source}</li>)}</ul></details>}
         {rows.length > 0 && <form className="ungu-panel ungu-history-tools motion-panel" onSubmit={event => { event.preventDefault(); setConfirmed(true); }}>
@@ -98,7 +104,7 @@ export default function McuPage() {
           <button className="ungu-action" disabled={busy}>Confirm reviewed results</button>
           {confirmed && <>
             <p role="status">Review confirmed for this session.</p>
-            <button type="button" className="landing-cta justify-self-start" onClick={() => continueSetup(true)}>Continue to smartband guide</button>
+            <button type="button" className="landing-cta justify-self-start" onClick={() => continueSetup(true)}>{fromProfile ? 'Save and return to profile' : 'Continue to smartband guide'}</button>
           </>}
         </form>}
       </div>

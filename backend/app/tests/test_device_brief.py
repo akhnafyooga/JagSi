@@ -21,7 +21,8 @@ class DeviceBriefTest(TestCase):
 
     @patch("app.brief_worker.subprocess.run")
     @patch("app.device_brief.build_context")
-    def test_served_pattern_preserves_evidence(self, context, run):
+    @patch("app.device_brief.day_window", return_value=("2026-05-02#0", 0))
+    def test_served_pattern_preserves_evidence(self, window, context, run):
         context.return_value = self.ctx
         state = dict(watch="kosong", alert=False, ldl_high=True)
         run.return_value = Mock(stdout=json.dumps({"model": MODEL_ID, "pattern": inference_plans(state)[0]}))
@@ -40,9 +41,10 @@ class DeviceBriefTest(TestCase):
         self.assertEqual(request["lab_age"], "dated")
         self.assertEqual(request["flag_count"], 1)
         self.assertIn("Sarapan:", result["text"])
-        # watch is kosong in the mocked context, so the indoor fallback
-        # (gerak sambil duduk) wins over outdoor jalan santai by design.
-        self.assertIn("Gerakan ringan sambil duduk", result["text"])
+        # watch is kosong in the mocked context, so only indoor-safe habits
+        # are allowed; the exact pick rotates with the window seed.
+        self.assertIn("Kebiasaan hari ini", result["text"])
+        self.assertNotIn("Jalan santai di permukaan rata", result["text"])
         device_brief(None, "another-watch", "Another wearer", [self.row], None)
         # Different lab_date ("2026-05-02" vs None) is different evidence, so
         # the worker runs again; the evidence cache holds one entry per key.

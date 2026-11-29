@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { Icon } from '@/components/Icon';
 import { TopAppBar } from '@/components/TopAppBar';
 import { DEVICE_ID, fetchAlerts, fetchHistory, toAlertItem, type ApiAlert, type HistoryPoint } from '@/lib/api';
 
@@ -12,6 +13,8 @@ const metrics = [
 ] as const;
 const ranges = [15, 30, 60] as const;
 const clock = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const day = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' });
+const shortClock = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' });
 const date = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'medium' });
 const number = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
 
@@ -111,25 +114,29 @@ export default function RiwayatPage() {
       <TopAppBar title="Riwayat kesehatan" />
       <div className="history-layout motion-panel">
         <section className="ungu-panel history-range" aria-label="Rentang pembacaan">
-          <div role="group" aria-label="Jumlah pembacaan" className="history-pills">
-            {ranges.map(count => <button type="button" key={count} aria-pressed={range === count}
-              onClick={() => { setRange(count); setActiveAlert(undefined); }}>{count} bacaan</button>)}
+          <div className="history-toolbar">
+            <div>
+              <h2>Rentang pembacaan</h2>
+              <ReadingRange value={range} onChange={count => { setRange(count); setActiveAlert(undefined); }} />
+            </div>
+            <button type="button" className="history-refresh" disabled={loading} onClick={refresh}>
+              <Icon name="refresh" className={loading ? 'history-refreshing' : ''} />
+              {loading ? 'Memuat…' : failed ? 'Coba lagi' : 'Perbarui'}
+            </button>
           </div>
-          <button type="button" className="ungu-action" disabled={loading} onClick={refresh}>
-            {loading ? 'Memuat…' : failed ? 'Coba lagi' : 'Perbarui'}
-          </button>
           <p role="status" className="history-range-time">
             {failed && 'Gagal memperbarui riwayat. '}
-            {visible.length > 0 ? `${date.format(start)} — ${date.format(end)} · ${visible.length} bacaan${simulated ? ' · Simulasi' : ''}`
+            {visible.length > 0 ? `${day.format(start) === day.format(end) ? day.format(start) + ' · ' + shortClock.format(start) + '-' + shortClock.format(end) : date.format(start) + ' sampai ' + date.format(end)} · ${visible.length} bacaan${simulated ? ' · Simulasi' : ''}`
               : loading ? 'Memuat pembacaan…' : failed ? 'Riwayat tidak tersedia.' : 'Belum ada pembacaan.'}
           </p>
         </section>
 
         {selected && <>
           <section className="ungu-panel history-changes">
-            <h2>Perubahan dalam rentang ini</h2>
-            {peak && <button type="button" onClick={() => { setField('heart_rate'); select(Date.parse(peak.received_at)); }}>
-              Puncak detak jantung · {valueLabel(peak.heart_rate, 'bpm')} pada {clock.format(new Date(peak.received_at))} →
+            {peak && <button type="button" className="history-insight" onClick={() => { setField('heart_rate'); select(Date.parse(peak.received_at)); }}>
+              <span className="history-icon"><Icon name="favorite" /></span>
+              <span><span>Puncak detak jantung</span><strong>{valueLabel(peak.heart_rate, 'bpm')} <time dateTime={peak.received_at}>{clock.format(new Date(peak.received_at))}</time></strong></span>
+              <Icon name="arrow_forward" />
             </button>}
             {missingOxygen > 0 && <button type="button" onClick={() => {
               setField('spo2');
@@ -166,15 +173,15 @@ export default function RiwayatPage() {
             <div className="history-ticks" aria-hidden="true"><span>{clock.format(start)}</span><span>{clock.format(end)}</span></div>
           </section>
 
-          <aside className="history-side">
-            <section className="ungu-panel">
+          <aside className="history-side ungu-panel">
+            <section>
               <h2>Pembacaan terpilih</h2>
               <p>{date.format(times[index])}{event && ' · Bacaan terdekat dengan kejadian'}</p>
               <dl className="history-values">{metrics.map(item => <div key={item.field}>
                 <dt>{item.label}</dt><dd>{valueLabel(selected[item.field], item.unit)}</dd>
               </div>)}</dl>
             </section>
-            <section className="ungu-panel">
+            <section>
               <h2>Kejadian dalam rentang ini</h2>
               {events.length > 0 ? <ul className="history-events">{events.map(item => <li key={item.alert_id}>
                 <button type="button" aria-pressed={activeAlert === item.alert_id} onClick={() => {
@@ -184,12 +191,11 @@ export default function RiwayatPage() {
                   {item.source === 'presentation_simulation' && ' · Simulasi'}
                 </button>
               </li>)}</ul> : <p>{alerts ? 'Tidak ada kejadian dalam rentang ini.' : 'Data kejadian belum tersedia.'}</p>}
-              <Link className="ungu-action" href="/darurat#log-kejadian">Lihat di Darurat →</Link>
+              <Link className="history-alert-link" href="/darurat#log-kejadian">Lihat di Darurat →</Link>
             </section>
-          </aside>
 
-          <details className="ungu-panel history-all">
-            <summary>Lihat semua pembacaan</summary>
+          <details className="history-all">
+            <summary>Lihat semua pembacaan <Icon name="expand_more" /></summary>
             <div className="history-mobile-rows">{visible.map((point, position) => <details key={position}>
               <summary>{date.format(times[position])}</summary>
               <dl>{metrics.map(item => <div key={item.field}><dt>{item.label}</dt><dd>{valueLabel(point[item.field], item.unit)}</dd></div>)}</dl>
@@ -198,8 +204,46 @@ export default function RiwayatPage() {
             <tbody>{visible.map((point, position) => <tr key={position}><th scope="row">{date.format(times[position])}</th>
               {metrics.map(item => <td key={item.field}>{valueLabel(point[item.field], item.unit)}</td>)}</tr>)}</tbody></table>
           </details>
+          </aside>
         </>}
       </div>
     </>
   );
+}
+
+type ReadingCount = (typeof ranges)[number];
+
+function ReadingRange({ value, onChange }: { value: ReadingCount; onChange: (count: ReadingCount) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: globalThis.PointerEvent) => {
+      if (event.target instanceof Node && !box.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [open]);
+
+  return <div className="history-range-picker" ref={box}
+    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
+    onKeyDown={event => {
+      if (event.key !== 'Escape' || !open) return;
+      setOpen(false);
+      trigger.current?.focus();
+    }}>
+    <button type="button" ref={trigger} className="history-range-trigger" aria-label={`Rentang pembacaan, ${value} bacaan`}
+      aria-expanded={open} onClick={() => setOpen(previous => !previous)}>
+      {value} bacaan <Icon name="expand_more" />
+    </button>
+    {open && <div className="history-range-options" role="group" aria-label="Jumlah pembacaan">
+      {ranges.map(count => <button type="button" key={count} aria-pressed={count === value} onClick={() => {
+        onChange(count);
+        setOpen(false);
+        trigger.current?.focus();
+      }}>{count} bacaan {count === value && <Icon name="check" />}</button>)}
+    </div>}
+  </div>;
 }

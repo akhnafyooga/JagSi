@@ -1,5 +1,6 @@
 'use client';
 
+import { McuResults } from '@/components/McuResults';
 import { TopAppBar } from '@/components/TopAppBar';
 import { LiveVitals } from '@/components/LiveVitals';
 import { LiveFallStatus } from '@/components/LiveFallStatus';
@@ -19,6 +20,7 @@ export default function HomePage() {
         <div className="min-w-0"><LiveVitals /></div>
         <aside className="ungu-stack">
           <LiveAiSummary />
+          <McuResults />
           <ChatAssistant />
           <LiveFallStatus />
           <AlertSettingsCard compact />

@@ -1,5 +1,7 @@
 import Link from 'next/link';
-import { GuideVideo, MotionRegion } from '@/components/MotionMedia';
+import { LandingSetupLink } from '@/components/LandingSetupLink';
+import { LandingWatchReveal } from '@/components/LandingWatchReveal';
+import { MotionRegion } from '@/components/MotionMedia';
 
 const features = [
   { title: 'Pemantauan vital', description: 'Detak, oksigen, dan suhu.', href: '/beranda#tanda-vital', trace: 'M5 13H19L24 5L32 20L39 10H62' },
@@ -13,41 +15,39 @@ const steps = [
   ['Tinjau kejadian', 'Tinjau sumber peringatan sebelum mengakuinya.'],
 ];
 
-const guides = [
-  { name: 'pairing', title: 'Pasangkan smartband', steps: ['Buka pengaturan JagSi dan masukkan kode pemasangan.', 'Pilih Hubungkan perangkat dan periksa statusnya.'] },
-  { name: 'scan', title: 'Pindai laporan MCU', steps: ['Pilih laporan PDF, JPEG, atau PNG dan tekan Scan report.', 'Periksa hasil ekstraksi dan konfirmasi hasilnya.'] },
-  { name: 'manual', title: 'Masukkan hasil manual', steps: ['Pilih Enter results manually.', 'Isi nama tes, nilai, dan satuan, lalu konfirmasi.'] },
-  { name: 'monitor', title: 'Pantau pembacaan', steps: ['Buka Beranda dan lihat waktu pembacaan terakhir.', 'Periksa grafik detak jantung dan label status.'] },
-  { name: 'summary', title: 'Baca Ringkasan AI', steps: ['Pilih Perbarui ringkasan di Beranda.', 'Baca temuan dan periksa sumber serta waktu pembaruan.'] },
-  { name: 'alert', title: 'Tinjau peringatan', steps: ['Buka Darurat dan periksa sumber serta waktu kejadian.', 'Pilih Saya tangani setelah meninjau peringatan.'] },
+const stepArtwork = [
+  <><rect x="14" y="2" width="20" height="44" rx="7"/><rect x="9" y="11" width="30" height="26" rx="7" fill="#211337"/><path d="M14 24h5l3-5 4 10 3-5h5" stroke="#d9c3ff"/></>,
+  <><rect x="5" y="7" width="38" height="34" rx="7"/><path d="M12 14h12M12 34h24"/><path d="m12 28 7-6 6 3 11-8"/><circle cx="36" cy="17" r="2" fill="#693af5"/></>,
+  <><path d="M13 31h22l-3-5v-7a8 8 0 0 0-16 0v7zM21 36a3 3 0 0 0 6 0"/><path d="M8 20a16 16 0 0 1 4-10m28 10a16 16 0 0 0-4-10"/></>,
 ];
 
 export default function LandingPage() {
   return (
     <>
-      <div className="landing-night landing-cover">
+      <div data-setup-surface="dark" className="landing-night">
         <header className="landing-container landing-header">
           <Link className="ungu-brand" href="/"><img src="/ungu/brand.svg" alt="" />JagSi</Link>
-          <Link href="/setup" className="landing-cta">Set up JagSi</Link>
+          <div className="landing-header-links"><Link href="/faq">FAQ</Link><LandingSetupLink /></div>
         </header>
-        <section className="landing-container landing-hero">
+        <section className="landing-container landing-hero" aria-labelledby="landing-heading">
           <div className="hero-copy">
-            <small>JagSi Watch · Data simulasi</small>
-            <h1>Pantau orang <em>tersayang.</em></h1>
-            <p>Tanda vital, tren, dan peringatan dalam satu tempat — untuk keluarga yang menjaga dari jauh.</p>
+            <h1 id="landing-heading">Pantau orang <em>tersayang.</em></h1>
+            <p>Tanda vital, tren, dan peringatan dalam satu tempat untuk keluarga yang menjaga dari jauh.</p>
             <Link className="landing-cta" href="/beranda">Buka dashboard <span className="motion-arrow" aria-hidden="true">→</span></Link>
           </div>
-          <MotionRegion>
-            <div className="landing-watch" aria-label="Contoh pembacaan JagSi Watch">
-              <div className="watch-strap" />
-              <div className="watch-face"><small>Detak</small><strong>94 <span>bpm</span></strong>
-                <div className="watch-pulse"><img src="/ungu/pulse.svg" alt="" /></div><small>09.42 · Simulasi</small>
-              </div>
-              <div className="watch-card watch-oxygen"><small>Oksigen darah</small><strong>98%</strong></div>
-              <div className="watch-card watch-temp"><small>Suhu tubuh</small><strong>36,6 °C</strong></div>
-              <div className="watch-card watch-alert"><small>Peringatan</small><strong>Belum ada SOS</strong><span>Aman</span></div>
-            </div>
-          </MotionRegion>
+          <LandingWatchReveal />
+        </section>
+        <section className="landing-stories" aria-label="JagSi dalam keseharian">
+          <div className="landing-container landing-story-grid">
+            <article className="landing-story">
+              <img src="/ungu/landing-walk.svg" width={600} height={440} alt="" />
+              <div><h2>Temani rutinitas sehari-hari</h2><p>Pantau pembacaan dari smartband JagSi.</p></div>
+            </article>
+            <article className="landing-story">
+              <img src="/ungu/landing-caregiver.svg" width={600} height={440} alt="" />
+              <div><h2>Tetap dekat dari jauh</h2><p>Lihat bacaan dan peringatan dalam satu tempat.</p></div>
+            </article>
+          </div>
         </section>
       </div>
       <div className="landing-container landing-content">
@@ -66,21 +66,15 @@ export default function LandingPage() {
         <section className="landing-steps" aria-labelledby="landing-steps">
           <MotionRegion reveal>
             <h2 id="landing-steps">Dari sensor ke tindakan</h2>
-            <ol>{steps.map(([title, detail]) => <li key={title}><img src="/ungu/brand.svg" alt="" /><h3>{title}</h3><p>{detail}</p></li>)}</ol>
+            <ol>{steps.map(([title, detail], index) => <li key={title}>
+              <div className="landing-step-art" aria-hidden="true">
+                <svg viewBox="0 0 48 48">{stepArtwork[index]}</svg>
+              </div>
+              <h3>{title}</h3><p>{detail}</p>
+            </li>)}</ol>
           </MotionRegion>
         </section>
-        <section aria-labelledby="landing-guides">
-          <h2 id="landing-guides">Panduan JagSi</h2>
-          <div className="landing-guide-list">{guides.map(({ name, title, steps }) => <article className="landing-guide" key={name}>
-            <div>
-              <h3>{title}</h3>
-              <ol className="list-decimal pl-5">{steps.map(step => <li key={step} className="mt-2 text-sm">{step}</li>)}</ol>
-            </div>
-            <GuideVideo name={name} title={title + ' · Rekaman demo'} />
-          </article>)}</div>
-        </section>
       </div>
-      <footer className="landing-night"><div className="landing-container landing-header"><Link className="ungu-brand" href="/"><img src="/ungu/brand.svg" alt="" />JagSi</Link><span>Data simulasi · 2026</span></div></footer>
     </>
   );
 }

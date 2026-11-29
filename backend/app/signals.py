@@ -185,9 +185,47 @@ def analyte_flag(normalized: List[Dict[str, Any]], *ids: str) -> str:
 
 
 def evidence_key(state: Dict[str, Any], rows: List[Dict[str, Any]],
-                 lab_date: Optional[str], readings: List[Any],
-                 watch_time: Optional[str], simulated: bool,
-                 stale: bool) -> str:
+                 lab_date: Optional[str], readings: List[Any] | None = None,
+                 watch_time: Optional[str] = None, simulated: bool = False,
+                 stale: bool = False, window_id: Optional[str] = None) -> str:
+    """Stable cache key for the daily brief.
+
+    When ``window_id`` (``YYYY-MM-DD#slot`` Jakarta time) is given, live
+    watch numbers are deliberately excluded: the same clinical evidence in
+    the same scheduled window must hit the same key even though the watch
+    ticks every second. Without ``window_id`` (older callers/tests) the
+    legacy behaviour including readings is kept.
+    """
+    if window_id is not None:
+        canonical = {
+            "state": {k: state[k] for k in sorted(state)},
+            "rows": sorted(
+                (str(r.get("label", "")).strip().casefold(),
+                 str(r.get("value", "")).strip(),
+                 str(r.get("unit", "")).strip().casefold(),
+                 str(r.get("flag", "")).strip().casefold())
+                for r in (rows or [])),
+            "lab_date": lab_date or "",
+            "window": window_id,
+        }
+        raw = json.dumps(canonical, ensure_ascii=False, sort_keys=True)
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+    canonical = {
+        "state": {k: state[k] for k in sorted(state)},
+        "rows": sorted(
+            (str(r.get("label", "")).strip().casefold(),
+             str(r.get("value", "")).strip(),
+             str(r.get("unit", "")).strip().casefold(),
+             str(r.get("flag", "")).strip().casefold())
+            for r in (rows or [])),
+        "lab_date": lab_date or "",
+        "readings": [[t, v, u] for t, v, u in (readings or [])],
+        "watch_time": watch_time or "",
+        "simulated": bool(simulated),
+        "stale": bool(stale),
+    }
+    raw = json.dumps(canonical, ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
     canonical = {
         "state": {k: state[k] for k in sorted(state)},
         "rows": sorted(

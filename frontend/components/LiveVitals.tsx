@@ -59,7 +59,14 @@ export function LiveVitals() {
     <>
       <section className="ungu-heart">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2>Detak jantung · 2 menit</h2><small title={error ?? undefined}>{chip.label}{heart?.simulated && ' · Simulasi'}</small></div>
-        <p className="ungu-number">{heart?.value ?? '—'} <span>bpm</span></p>
+        <div className="live-heart-heading">
+          <p className="ungu-number">
+            {heart?.value == null ? <span>Belum ada data</span> : <>{heart.value} <span>bpm</span></>}
+          </p>
+          <svg className="live-heart-illustration" viewBox="0 0 72 28" role="img" aria-label="Ilustrasi denyut jantung">
+            <path d="M1 16h15l5-4 5 4h5l4 4 6-17 6 22 5-9h19" />
+          </svg>
+        </div>
         <p>{heart?.statusLabel} · {lastUpdate ? formatTimestamp(lastUpdate) : 'Menunggu perangkat'}</p>
         {!usingMockData
           ? <LiveHeartTrace history={history} readingAt={lastUpdate} connected={connection === 'live'} />

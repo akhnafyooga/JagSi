@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import './motion.css';
+import { SiteFooter } from '@/components/SiteFooter';
 
 import { EmergencyAlertsProvider } from '@/components/EmergencyAlertsProvider';
 import { elder } from '@/lib/mock-data';
 
 export const metadata: Metadata = {
-  title: 'JagSi (Jaga Lansia) — Caregiver Dashboard',
+  title: 'JagSi (Jaga Lansia) | Caregiver Dashboard',
   description:
     'Cloud-connected wearable health monitoring and caregiver companion for elderly individuals.',
 };
@@ -33,8 +34,9 @@ export default function RootLayout({
       <body className="bg-surface-container-low text-on-surface antialiased">
         {/* One alert WebSocket for the whole app, so the emergency screen shows on every page (#13). */}
         <EmergencyAlertsProvider elderName={elder.name}>
-          <div className="min-h-screen ungu-canvas">
-            <main className="min-h-screen">{children}</main>
+          <div className="site-shell min-h-screen ungu-canvas">
+            <main>{children}</main>
+            <SiteFooter />
 
           </div>
         </EmergencyAlertsProvider>

@@ -8,20 +8,25 @@ from datetime import datetime, timedelta, timezone
 from .ai_summary import build_context, _parse
 from .evidence_summary import daily_brief
 from .local_brief import MODEL_ID
-from .planner import plan_day
+from .planner import day_window, plan_day
 from .signals import build_full_state, evidence_key, normalize_rows
 
 
-# Evidence-hash cache: identical evidence in, byte-identical brief out.
-# Spam becomes free *and* identical; any evidence change misses honestly.
+# Evidence-hash cache: identical evidence in the same window, byte-identical
+# brief out. Spam becomes free *and* identical; any evidence change misses
+# honestly. TTL covers the longest gap between windows (15.00 -> 00.00).
 _BRIEF_CACHE: dict = {}
 _BRIEF_CACHE_AT: dict = {}
-_BRIEF_TTL_SECONDS = 60
+_BRIEF_CACHE_TTL_SECONDS = 9 * 3600 + 300
 _BRIEF_CACHE_SIZE = 256
 
 
 def device_brief(store, device_id, wearer, rows, lab_date):
-    rows = [{**r, "unit": r["unit"].strip() or "(satuan belum dikonfirmasi)"} for r in rows]
+    # Unitless rows (YES/NO answers, history flags) never had a unit; only
+    # strip whitespace and leave them empty. The summary formats them without
+    # a trailing placeholder so Height/Weight keep their real units (ft/in,
+    # lbs/kg) and history rows render as bare values.
+    rows = [{**r, "unit": (r.get("unit") or "").strip()} for r in rows]
     ctx = build_context(store, device_id, wearer)
     latest = ctx["latest"] or {}
     when = _parse(latest.get("received_at"))
@@ -39,20 +44,26 @@ def device_brief(store, device_id, wearer, rows, lab_date):
     state = dict(watch=watch, alert=alert, ldl_high=high)
     normalized = normalize_rows(rows)
     full_state = build_full_state(state, normalized, lab_date)
-    key = evidence_key(state, rows, lab_date, readings,
-                       latest.get("received_at") if when else None,
-                       bool(latest.get("simulated")), stale)
+    # Scheduled windows (WIB): 00.00, 09.00, 15.00, 19.00, looping daily.
+    # Same clinical evidence in the same window -> identical brief, even
+    # though the live watch ticks every second. New window -> fresh habits
+    # timing; new calendar day -> fresh menu (meals stay pinned all day).
+    window_id, slot = day_window()
+    day_id = window_id.split("#")[0]
+    meal_key = evidence_key(state, rows, lab_date, window_id=day_id)
+    key = evidence_key(state, rows, lab_date, window_id=window_id)
     now = datetime.now(timezone.utc).timestamp()
     cached = _BRIEF_CACHE.get(key)
-    if cached is not None and now - _BRIEF_CACHE_AT.get(key, 0) < _BRIEF_TTL_SECONDS:
+    if cached is not None and now - _BRIEF_CACHE_AT.get(key, 0) < _BRIEF_CACHE_TTL_SECONDS:
         return dict(cached)
     try:
-        # Seed from the evidence hash, not the calendar date. Same inputs
-        # always draw the same skeleton; new readings reseed honestly.
+        # Meal seed is day-pinned (menu fixed all day); variant is
+        # window-pinned (habits timing + skeleton rotate at 00/09/15/19).
+        meal_seed = int(meal_key, 16) % (2 ** 31)
         variant = int(key, 16) % (2 ** 31)
         with lock:
             pattern = infer_pattern(**full_state, variant=variant)
-        plan = plan_day(full_state, variant)
+        plan = plan_day(full_state, meal_seed, slot=slot, habit_seed=variant)
         sections = daily_brief(wearer=wearer, structured=True, plan=plan, **observations)
         slots = {"NAME": wearer, "FACTS": next(iter(sections.values())),
                  "HABITS": sections.get("Kebiasaan hari ini", ""),

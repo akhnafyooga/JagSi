@@ -42,9 +42,9 @@ const TONES: Record<FallTone, { chip: string; chipText: string; status: string; 
 export function FallStatusCard({ status, label, note, tone = 'normal', emergency = false }: FallStatusCardProps) {
   const t = TONES[tone];
   return (
-    <article className={emergency ? "ungu-heart ungu-stack" : "ungu-panel ungu-fall"}>
-      <small>{label} · {t.chipText}</small>
+    <article className={emergency ? "ungu-heart ungu-stack" : "ungu-panel"}>
       <h2 className={tone === 'critical' ? 'text-error' : ''}>{status}</h2>
+      <small>{label} · {t.chipText}</small>
       <p>{note}</p>
       <a className="ungu-action" href={emergency ? "#log-kejadian" : "/darurat"}>{emergency ? "Lihat log kejadian" : "Lihat peringatan"}</a>
     </article>

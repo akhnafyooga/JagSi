@@ -213,7 +213,8 @@ async def extract_mcu(request: Request):
 
     if os.getenv("JAGSI_LOCAL_MCU") != "1" or not request.client or request.client.host not in {"127.0.0.1", "::1"}:
         raise HTTPException(404)
-    if request.headers.get("origin") not in {"http://127.0.0.1:3095", "http://localhost:3095", "http://127.0.0.1:3096"}:
+    if request.headers.get("origin") not in {"http://127.0.0.1:3095", "http://localhost:3095", "http://127.0.0.1:3096",
+        "http://localhost:3096", "http://127.0.0.1:3000", "http://localhost:3000"}:
         raise HTTPException(403)
     data = bytearray()
     async for chunk in request.stream():

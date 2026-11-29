@@ -23,15 +23,16 @@ def summarize(*, lab_date=None, reviewed_rows=(), watch_time=None, readings=(),
     labs = []
     flagged = False
     for row in reviewed_rows:
-        if not row.get("label") or not row.get("value") or not row.get("unit"):
-            raise ValueError("Each reviewed row requires label, value and unit.")
+        if not row.get("label") or not row.get("value"):
+            raise ValueError("Each reviewed row requires label and value.")
         flag = str(row.get("flag", "")).strip().lower()
         annotation = ""
         if flag in ("l", "low", "rendah", "h", "high", "tinggi"):
             flagged = True
             direction = "rendah" if flag in ("l", "low", "rendah") else "tinggi"
             annotation = f" (ditandai {direction} oleh lab)"
-        labs.append(f"{row['label']} {row['value']} {row['unit']}{annotation}")
+        unit = str(row.get("unit", "") or "").strip()
+        labs.append(f"{row['label']} {row['value']}{(' ' + unit) if unit else ''}{annotation}")
     if labs:
         when = f"tanggal {lab_date}" if lab_date else "dengan tanggal belum terkonfirmasi"
         blocks.append(("flagged" if flagged else "lab", f"Hasil MCU {when} mencatat " + ", ".join(labs) + "."))

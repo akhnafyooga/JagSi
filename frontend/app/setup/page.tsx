@@ -41,11 +41,11 @@ export default function SetupPage() {
         <h1>Wear your JagSi Smartband</h1>
         <p>Place the band on the left wrist.</p>
         <section className="ungu-panel wrist-guide">
-          <div className="wrist-guide-counter">Left wrist / {String(instruction + 1).padStart(2, '0')} of 03</div>
           <img className="guide-wrist-art" src="/ungu/left-wrist.svg" width={302} height={194} alt="JagSi band positioned above the left wrist bone" />
           <div aria-live="polite" className="guide-instruction"><div key={instruction} className="grid gap-4 motion-panel">
             <h2>{instructions[instruction].title}</h2>
             <p>{instructions[instruction].detail}</p>
+            <span className="guide-step-position">Step {instruction + 1} of {instructions.length}</span>
           </div></div>
           <button className="ungu-action bg-white text-on-surface" type="button"
             onClick={() => setInstruction((instruction + 1) % instructions.length)}>
@@ -61,7 +61,6 @@ export default function SetupPage() {
         <h1>Setup complete</h1>
         <p>Your Smartband guide is ready whenever you need it.</p>
         <section className="ungu-panel wrist-guide">
-          <div className="wrist-guide-counter">04 / Setup complete</div>
           <img src="/ungu/setup-complete.svg" width={302} height={160} alt="" />
           <h2>Your guide is complete</h2>
           <p>Open the live dashboard to check your Smartband connection.</p>

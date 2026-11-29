@@ -1,16 +1,13 @@
 'use client';
 
-import { createClient } from '@supabase/supabase-js';
+import { auth, preview, saveProfile, readProfileFields, useProfileData } from '@/lib/profileStore';
+import { ProfileFields } from '@/components/ProfileFields';
 import { type FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { API_BASE, DEVICE_ID } from '@/lib/api';
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const auth = url && key ? createClient(url, key, { auth: { flowType: 'pkce' } }).auth : null;
-const preview = process.env.NEXT_PUBLIC_JAGSI_PAIRING_PREVIEW === '1';
-
 export function AccountSetup() {
+  const { data: profileData } = useProfileData();
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
   const [wearer, setWearer] = useState('');
@@ -25,7 +22,7 @@ export function AccountSetup() {
       const profile = session.user.user_metadata;
       setName(profile.caregiver_name ?? profile.full_name ?? '');
       setWearer(profile.wearer_name ?? '');
-      setStep(profile.wearer_name ? 3 : profile.caregiver_name ? 2 : 1);
+      setStep(!profile.caregiver_name ? 1 : profile.wearer_name && profile.wearer_relationship ? 3 : 2);
     });
     if (new URLSearchParams(location.search).has('error')) {
       setError('Masuk dengan Google gagal. Silakan coba lagi.');
@@ -47,12 +44,11 @@ export function AccountSetup() {
       } else if (step < 3) {
         const value = (step === 1 ? name : wearer).trim();
         if (!value) throw new Error('Masukkan nama yang valid.');
-        const data = step === 1 ? { caregiver_name: value } :
-          { wearer_name: value, wearer_relationship: fields.get('relationship'), monitoring_consent: true };
-        if (auth) {
-          const result = await auth.updateUser({ data });
-          if (result.error) throw result.error;
-        }
+        const data: Record<string, string | boolean> = step === 1 ? { caregiver_name: value } : {
+          wearer_name: value, ...readProfileFields(fields),
+          monitoring_consent: true,
+        };
+        await saveProfile(data);
         setStep(step + 1);
       } else {
         const session = preview ? null : (await auth?.getSession())?.data.session;
@@ -84,28 +80,30 @@ export function AccountSetup() {
   const actions = ['Lanjutkan dengan Google', 'Simpan dan lanjutkan', 'Simpan profil',
     'Hubungkan perangkat', 'Lanjut ke hasil MCU', 'Coba lagi'];
 
-  return <main className={`account-setup ${step === 0 ? 'account-signin' : ''}`}>
+
+  return <div className={`account-setup ${step === 0 ? 'account-signin' : ''}`}>
     <Link className="ungu-brand" href="/"><img src="/ungu/brand.svg" alt="" width="28" height="28" />JagSi</Link>
-    {(step === 0 || step >= 3) && <div className="account-hero" data-connected={step === 4}>
-      <img src={step === 0 ? '/ungu/auth-pulse.svg' : '/ungu/auth-band.svg'} alt="" width="160" height="120" />
+    {(step === 0 || step >= 3) && <div className={step === 0 ? "account-hero account-hero-family" : "account-hero"} data-connected={step === 4}>
+      {step === 0
+        ? <img src="/ungu/caregiver-family.svg" alt="Pengasuh tersenyum saat melihat pembacaan JagSi dari orang tuanya." width={480} height={208} />
+        : <img src="/ungu/auth-band.svg" alt="" width={160} height={120} />}
     </div>}
     <form key={step} className="motion-panel" onSubmit={submit}>
       <h1>{headings[step]}</h1><p>{descriptions[step]}</p>
-      {step === 1 && <label>Nama lengkap<input autoComplete="name" required maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label>}
+      {step === 1 && <label>{'Nama lengkap'}<input autoComplete="name" required maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label>}
       {step === 2 && <>
-        <label>Nama pemakai<input required maxLength={100} value={wearer} onChange={event => setWearer(event.target.value)} /></label>
-        <label>Hubungan dengan Anda<select name="relationship" defaultValue="" required>
-          <option value="" disabled>Pilih hubungan</option><option>Orang tua</option><option>Kakek atau nenek</option><option>Lainnya</option>
-        </select></label>
-        <label className="account-consent"><input type="checkbox" required /> Pemakai menyetujui pemantauan.</label>
+        <label>{'Nama pemakai'}<input required maxLength={100} value={wearer} onChange={event => setWearer(event.target.value)} /></label>
+        <ProfileFields key={String(profileData.wearer_relationship ?? '')} data={profileData} />
+        <label className="account-consent"><input type="checkbox" required /> {'Pemakai menyetujui pemantauan.'}</label>
       </>}
-      {(step === 3 || step === 5) && <label>Kode pemasangan<input name="code" required maxLength={32} autoComplete="off" /></label>}
+      {(step === 3 || step === 5) && <label>{'Kode pemasangan'}<input name="code" required maxLength={32} autoComplete="off" /></label>}
       {step === 4 ? <Link className="account-action" href="/mcu?setup=1">{actions[step]} <img src="/ungu/auth-arrow.svg" alt="" /></Link> :
         <button className="account-action" disabled={busy || (step === 0 && !auth)}>{busy ? 'Memproses…' : actions[step]} <img src="/ungu/auth-arrow.svg" alt="" /></button>}
+      {step === 0 && <p className="account-help"><Link href="/faq">Pertanyaan umum</Link><Link href="/terms">Syarat dan ketentuan</Link></p>}
       {step === 0 && !auth && <p>Google belum dikonfigurasi.</p>}
       {step === 0 && preview && <button type="button" className="ungu-action" onClick={() => setStep(1)}>Buka simulasi presentasi</button>}
       {step >= 3 && preview && <small>Mode simulasi · gunakan kode dari panel presentasi.</small>}
       {error && <p role="alert">{error}</p>}
     </form>
-  </main>;
+  </div>;
 }
