@@ -45,6 +45,17 @@ def test_health_reports_bridge_state():
     assert not any(t.endswith("/cmd") for t in body["subscribed_to"])
 
 
+def test_health_names_the_watch_source(monkeypatch):
+    # The Azure VM runbook checks this field after switching to Wokwi.
+    monkeypatch.delenv("JAGSI_LOCAL_VITALS", raising=False)
+    monkeypatch.delenv("JAGSI_HOSTED_WOKWI", raising=False)
+    assert client.get("/api/health").json()["watch_source"] == "device"
+    monkeypatch.setenv("JAGSI_HOSTED_WOKWI", "1")
+    assert client.get("/api/health").json()["watch_source"] == "wokwi"
+    monkeypatch.setenv("JAGSI_LOCAL_VITALS", "stable")
+    assert client.get("/api/health").json()["watch_source"] == "local"
+
+
 def test_latest_telemetry_returns_dashboard_shaped_vitals():
     body = client.get(f"/api/devices/{DEVICE}/telemetry/latest").json()
     assert body["device_id"] == DEVICE
@@ -114,3 +125,11 @@ def test_command_whitelist_rejects_anything_else():
     response = client.post(f"/api/devices/{DEVICE}/command", json={"cmd": "reboot"})
     assert response.status_code == 400
     assert "cmd must be one of" in response.json()["detail"]
+
+
+def test_startup_refuses_two_watch_sources(monkeypatch):
+    monkeypatch.setenv("JAGSI_LOCAL_VITALS", "stable")
+    monkeypatch.setenv("JAGSI_HOSTED_WOKWI", "1")
+    with pytest.raises(RuntimeError, match="Pick one watch source"):
+        with TestClient(app):
+            pass

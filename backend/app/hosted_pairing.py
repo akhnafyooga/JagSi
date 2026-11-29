@@ -37,9 +37,24 @@ async def require_supabase_user(authorization: str) -> str:
     return user_id
 
 
+def simulated_watch_source():
+    """Which fictional watch feeds this deployment, or None for a real device.
+
+    Shared pairing hands one demo watch to any signed-in account, so it is only
+    allowed while the readings are fictional: the backend's own simulated feed
+    (JAGSI_LOCAL_VITALS) or the Wokwi simulation (JAGSI_HOSTED_WOKWI=1, readings
+    arriving through Azure IoT Hub or the MQTT broker).
+    """
+    if os.getenv("JAGSI_LOCAL_VITALS"):
+        return "local"
+    if os.getenv("JAGSI_HOSTED_WOKWI", "").strip().lower() in {"1", "true", "yes", "on"}:
+        return "wokwi"
+    return None
+
+
 async def redeem(code, authorization, database):
     digest = os.getenv("JAGSI_HOSTED_PAIRING_SHA256", "")
-    if not all((digest, os.getenv("JAGSI_SUPABASE_URL"), os.getenv("JAGSI_SUPABASE_PUBLISHABLE_KEY"), os.getenv("JAGSI_LOCAL_VITALS"))):
+    if not all((digest, os.getenv("JAGSI_SUPABASE_URL"), os.getenv("JAGSI_SUPABASE_PUBLISHABLE_KEY"), simulated_watch_source())):
         raise HTTPException(404)
     user_id = await require_supabase_user(authorization)
     supplied = hashlib.sha256(code.encode()).hexdigest()

@@ -121,8 +121,10 @@ curl -s localhost:8000/api/health | python3 -m json.tool    # "ingest": "azure"
 
 **3. Give the backend a public HTTPS address**
 
-Event Grid can only deliver to a public HTTPS URL. For development, a tunnel is
-enough:
+Event Grid can only deliver to a public HTTPS URL. The Azure VM deployment
+already is one; to use it, follow
+[`deploy-azure-vm-wokwi.md`](deploy-azure-vm-wokwi.md) instead of steps 2 to 4.
+For development on a laptop, a tunnel is enough:
 
 ```bash
 devtunnel host -p 8000 --allow-anonymous      # or: ngrok http 8000
