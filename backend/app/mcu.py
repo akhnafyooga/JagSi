@@ -96,10 +96,26 @@ def parse_multi(line: str, page: int):
                 unit = UNIT.match(remainder[limits.end():].lstrip())
             fields["unit"] = unit.group() if unit else ""
             fields["range"] = limits.group(1) if limits else ""
-            span = rest[:name.end() + match.end()].strip()
+            # Span covers the full consumed evidence (name + value + unit +
+            # range), so the review UI shows the same source line parse_line
+            # would have kept. Track offsets against `rest`, not `tail`,
+            # because tail was left-stripped after the name.
+            consumed = len(rest) - len(remainder)
+            tail_rest = remainder
+            if unit:
+                consumed += unit.end()
+                tail_rest = remainder[unit.end():]
+            if limits:
+                extra = RANGE.match(tail_rest)
+                if extra:
+                    consumed += extra.end()
+                    tail_rest = tail_rest[extra.end():]
+            ws = re.match(r"\s*", tail_rest)
+            consumed += ws.end() if ws else 0
+            span = rest[:consumed].strip()
             found.append({"group": group, "label": label, "source_label": name.group(),
                           "page": page, "source": span, **fields})
-            rest = remainder[unit.end() if unit else (limits.end() if limits else 0):].lstrip()
+            rest = tail_rest[ws.end() if ws else 0:]
             rest = re.sub(r"^[|·•\-–—:;]+", "", rest).lstrip()
             matched = True
             break
