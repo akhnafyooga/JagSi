@@ -2,6 +2,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
+import { medicationLines, medicationTime } from './medicationSchedule';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -12,6 +13,9 @@ const changed = 'jagsi-profile-updated';
 export const profileFields = ['wearer_relationship', 'wearer_address', 'health_notes', 'emergency_name', 'emergency_phone', 'medication_schedule'] as const;
 
 export async function saveProfile(data: Record<string, string | boolean>) {
+  if (typeof data.medication_schedule === 'string' && medicationLines(data.medication_schedule).some(line => !medicationTime(line))) {
+    throw new Error('Awali setiap jadwal obat dengan jam WIB, misalnya 07:00.');
+  }
   const session = auth ? await auth.getSession() : null;
   if (session?.error) throw session.error;
   if (auth && session?.data.session) {

@@ -4,6 +4,7 @@ import './motion.css';
 import { SiteFooter } from '@/components/SiteFooter';
 
 import { EmergencyAlertsProvider } from '@/components/EmergencyAlertsProvider';
+import { MedicationReminders } from '@/components/MedicationReminders';
 import { elder } from '@/lib/mock-data';
 
 export const metadata: Metadata = {
@@ -36,6 +37,7 @@ export default function RootLayout({
         <EmergencyAlertsProvider elderName={elder.name}>
           <div className="site-shell min-h-screen ungu-canvas">
             <main>{children}</main>
+            <MedicationReminders />
             <SiteFooter />
 
           </div>
