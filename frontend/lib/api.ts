@@ -1,4 +1,5 @@
 import type { AlertItem, Vital, VitalTone } from './types';
+import type { Progress } from './trendSummary';
 
 /**
  * Backend base URL. Set NEXT_PUBLIC_JAGSI_API in .env.local to point the
@@ -8,6 +9,25 @@ export const API_BASE =
   process.env.NEXT_PUBLIC_JAGSI_API?.replace(/\/$/, '') ?? 'http://localhost:8000';
 
 export const DEVICE_ID = process.env.NEXT_PUBLIC_JAGSI_DEVICE_ID ?? 'jagsi-watch-01';
+
+export function fetchProgress(signal?: AbortSignal) {
+  const route = process.env.NEXT_PUBLIC_JAGSI_PROGRESS_SOURCE === 'local' ? 'local-progress' : 'progress';
+  return getJson<Progress>(`/api/devices/${DEVICE_ID}/${route}`, signal);
+}
+
+export interface HistoryPoint {
+  received_at: string;
+  heart_rate: number | null;
+  spo2: number | null;
+  body_temperature: number | null;
+  simulated?: boolean;
+}
+
+export function fetchHistory(signal?: AbortSignal) {
+  return getJson<{ points: HistoryPoint[] }>(
+    `/api/devices/${DEVICE_ID}/telemetry/history?limit=60`, signal,
+  );
+}
 
 /** A vital as the backend sends it. `value` is null when the sensor had no reading. */
 export interface ApiVital {
@@ -37,7 +57,8 @@ export interface ApiAlert {
   alert_id: string;
   device_id: string;
   alert_type: 'fall_detected' | 'manual_sos';
-  source: 'device_rule' | 'ml';
+  /** 'presentation_simulation' comes from the demo console, never a sensor. */
+  source: 'device_rule' | 'ml' | 'presentation_simulation';
   status: 'unresolved' | 'acknowledged';
   timestamp: string;
   received_at: string;
@@ -82,6 +103,7 @@ const ALERT_LABEL: Record<ApiAlert['alert_type'], string> = {
 const SOURCE_LABEL: Record<ApiAlert['source'], string> = {
   device_rule: 'Deteksi perangkat',
   ml: 'Model AI',
+  presentation_simulation: 'Simulasi presentasi · bukan sensor',
 };
 
 export function toAlertItem(alert: ApiAlert): AlertItem {
@@ -120,8 +142,8 @@ export function fetchLatestTelemetry(signal?: AbortSignal): Promise<ApiTelemetry
   return getJson<ApiTelemetry>(`/api/devices/${DEVICE_ID}/telemetry/latest`, signal);
 }
 
-export function fetchAlerts(limit = 10, signal?: AbortSignal): Promise<{ alerts: ApiAlert[] }> {
-  return getJson<{ alerts: ApiAlert[] }>(`/api/alerts?limit=${limit}`, signal);
+export function fetchAlerts(limit = 10, signal?: AbortSignal, deviceId?: string): Promise<{ alerts: ApiAlert[] }> {
+  return getJson<{ alerts: ApiAlert[] }>(`/api/alerts?limit=${limit}${deviceId ? "&device_id=" + encodeURIComponent(deviceId) : ""}`, signal);
 }
 
 export const STREAM_URL = `${API_BASE}/api/stream`;

@@ -44,12 +44,12 @@ export function LiveAlertLog() {
 
   if (failed && rows === null) {
     return (
-      <section className="space-y-2">
+      <section id="log-kejadian" className="ungu-panel ungu-list-panel scroll-mt-28">
         <Header badge="Data demo" />
         <p className="text-[11px] text-on-surface-variant">
           Backend belum terhubung. Daftar di bawah adalah contoh, bukan peringatan dari perangkat.
         </p>
-        <div className="space-y-2">
+        <div className="alert-log-list space-y-2" tabIndex={0} aria-label="Daftar peringatan">
           {mockAlerts.map((a) => (
             <Row key={a.id} icon={a.icon} tone={a.tone} title={a.title} description={a.description} time={a.time} />
           ))}
@@ -60,7 +60,7 @@ export function LiveAlertLog() {
 
   if (rows === null) {
     return (
-      <section className="space-y-2">
+      <section id="log-kejadian" className="ungu-panel ungu-list-panel scroll-mt-28">
         <Header />
         <p className="text-xs text-on-surface-variant">Memuat…</p>
       </section>
@@ -68,14 +68,14 @@ export function LiveAlertLog() {
   }
 
   return (
-    <section className="space-y-2">
+    <section id="log-kejadian" className="ungu-panel ungu-list-panel scroll-mt-28">
       <Header />
       {rows.length === 0 ? (
         <p className="rounded-2xl border border-surface-container-highest/60 bg-surface-container-lowest p-4 text-center text-xs text-on-surface-variant">
           Belum ada peringatan dari perangkat.
         </p>
       ) : (
-        <div className="space-y-2">
+        <div className="alert-log-list space-y-2" tabIndex={0} aria-label="Daftar peringatan">
           {rows.map((alert) => {
             const item = toAlertItem(alert);
             const open = alert.status === 'unresolved';
@@ -90,14 +90,17 @@ export function LiveAlertLog() {
                 time={formatTimestamp(alert.received_at)}
                 action={
                   open && ctx ? (
+                    <>
                     <button
                       type="button"
                       disabled={pending}
                       onClick={() => void ctx.acknowledge(alert.alert_id)}
-                      className="mt-2 rounded-lg bg-error px-3 py-1.5 text-xs font-semibold text-on-error disabled:opacity-60"
+                      className="ungu-action mt-2 text-error"
                     >
                       {pending ? 'Mengirim…' : 'Saya tangani'}
                     </button>
+                    {ctx.acknowledgementFailed === alert.alert_id && <p role="status">Konfirmasi belum terkirim. Coba lagi.</p>}
+                    </>
                   ) : null
                 }
               />
@@ -112,7 +115,7 @@ export function LiveAlertLog() {
 function Header({ badge }: { badge?: string }) {
   return (
     <div className="flex items-center justify-between">
-      <h2 className="text-base font-semibold tracking-tight text-on-surface">Riwayat Peringatan</h2>
+      <h2 className="ungu-panel-title">Riwayat Peringatan</h2>
       {badge ? (
         <span className="rounded-md bg-surface-container-high px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
           {badge}

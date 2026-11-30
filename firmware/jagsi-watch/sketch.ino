@@ -1,6 +1,11 @@
 /*
- * JagSi (Jaga Lansia) - Wearable firmware, end-product Wokwi build (v0.2.0)
+ * JagSi (Jaga Lansia) - Wearable firmware, end-product Wokwi build (v0.2.1)
  * Issues #6, #20 (R01-R03) and docs/wokwi-team-requirements.md section 6
+ *
+ * Changes since 0.2.0:
+ *   - Pairing code for the hosted /setup page, like a real smartband: the watch
+ *     prints a 6-character code in the Serial Monitor (its "screen") and sends
+ *     it in the status message. Valid 10 minutes; "pair" makes a new one.
  *
  * Changes since 0.1.0 (Week 6 baseline b6278df):
  *   - Shared demo topic prefix (TOPIC_BASE) instead of the old public prefix.
@@ -73,7 +78,7 @@
 // ------------------------------------------------------------------
 // Settings (change here)
 // ------------------------------------------------------------------
-#define FW_VERSION      "0.2.0"
+#define FW_VERSION      "0.2.1"
 #define DEVICE_ID       "jagsi-watch-01"      // = WEARABLE_DEVICE.device_id
 
 #define WIFI_SSID       "Wokwi-GUEST"         // Wokwi's virtual Wi-Fi
@@ -90,15 +95,11 @@
 #else
 #define MQTT_HOST       "broker.hivemq.com"   // public test broker (dummy data only!)
 #define MQTT_PORT       1883
-<<<<<<< HEAD
 #endif
-#define TOPIC_BASE      "jagsi/abal/v1/"
-=======
 // Shared demo prefix (wokwi-team-requirements.md section 4). Keep the trailing
 // slash. The backend must use exactly the same value in JAGSI_TOPIC_BASE.
 // If the team agrees on another token, change it here and in the backend only.
 #define TOPIC_BASE      "jagsi/abal/demo-wflx1f/v1/"
->>>>>>> origin/main
 
 // Pins
 #define PIN_I2C_SDA     21
@@ -165,25 +166,25 @@ Adafruit_MPU6050  mpu;
 OneWire           oneWire(PIN_ONEWIRE);
 DallasTemperature tempSensor(&oneWire);
 
-<<<<<<< HEAD
 // IoT Hub topics carry a property bag, so they are longer than the Week 6 ones.
 char topicTelemetry[128];
 char topicEvent[128];
 char topicStatus[128];
 char topicCmd[128];
 char topicMotion[128];
-=======
-char topicTelemetry[96];
-char topicEvent[96];
-char topicStatus[96];
-char topicCmd[96];
-char topicMotion[96];
->>>>>>> origin/main
 char clientId[40];
 #if JAGSI_AZURE
 char mqttUsername[128];
 #endif
 char bootId[9];            // random per boot, makes event_id unique
+
+// Pairing code for the hosted /setup page. Shown in the Serial Monitor (the
+// watch's "screen") and sent in the status message; the backend keeps only a
+// hash. TTL = DEVICE_CODE_TTL_SECONDS in backend/app/hosted_pairing.py.
+#define PAIR_CODE_TTL_MS 600000UL
+const char PAIR_ALPHABET[] = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";  // no 0/O, 1/I/L
+char pairCode[7] = "";
+unsigned long pairCodeIssuedMs = 0;
 
 bool mpuOk = false;
 bool tempOk = false;
@@ -594,7 +595,27 @@ void publishTelemetry() {
   }
 }
 
+void newPairCode() {
+  for (int i = 0; i < 6; i++) {
+    pairCode[i] = PAIR_ALPHABET[esp_random() % (sizeof(PAIR_ALPHABET) - 1)];
+  }
+  pairCode[6] = '\0';
+  pairCodeIssuedMs = millis();
+}
+
+bool pairCodeExpired() {
+  return !pairCode[0] || millis() - pairCodeIssuedMs >= PAIR_CODE_TTL_MS;
+}
+
+void printPairCode() {
+  unsigned long left = (PAIR_CODE_TTL_MS - (millis() - pairCodeIssuedMs)) / 60000UL + 1;
+  Serial.printf("[PAIR] Kode pemasangan: %s (berlaku %lu menit). "
+                "Masukkan di halaman Pasangkan smartband; ketik \"pair\" untuk kode baru.\n",
+                pairCode, left > 10 ? 10UL : left);
+}
+
 void publishStatus() {
+  if (pairCodeExpired()) newPairCode();
   JsonDocument doc;
   doc["device_id"] = DEVICE_ID;
   doc["state"] = "online";
@@ -605,6 +626,8 @@ void publishStatus() {
   doc["interval_ms"] = telemetryIntervalMs;
   doc["motion_enabled"] = motionEnabled;
   doc["sample_rate_hz"] = MOTION_SAMPLE_RATE_HZ;
+  doc["pair_code"] = pairCode;
+  doc["pair_code_expires_in"] = (PAIR_CODE_TTL_MS - (millis() - pairCodeIssuedMs)) / 1000UL;
   // Retained on the broker; IoT Hub has no retained messages, the backend
   // gets online/offline from Event Grid's DeviceConnected events instead.
   publishJson(topicStatus, doc, !JAGSI_AZURE);
@@ -767,6 +790,7 @@ void maintainMqtt() {
     mqtt.subscribe(topicCmd, 1);
 #endif
     publishStatus();
+    printPairCode();
   } else {
     Serial.printf("[MQTT] failed, state=%d (retry in %d s)\n", mqtt.state(), MQTT_RETRY_MS / 1000);
   }
@@ -792,6 +816,7 @@ void printHelp() {
   Serial.println(F("  scenario off   back to potentiometers and the DS18B20"));
   Serial.println(F("  status         print health counters now"));
   Serial.println(F("  sos            same as pressing the SOS button"));
+  Serial.println(F("  pair           new pairing code for the Pasangkan smartband page"));
 }
 
 void printHealth() {
@@ -836,6 +861,14 @@ void handleSerialLine(char *line) {
     printHealth();
   } else if (!strcmp(line, "sos")) {
     raiseAlert("manual_sos", v.peakG);
+  } else if (!strcmp(line, "pair")) {
+    newPairCode();
+    if (mqtt.connected()) {
+      publishStatus();
+      printPairCode();
+    } else {
+      Serial.printf("[PAIR] Kode %s dibuat; dikirim begitu MQTT terhubung.\n", pairCode);
+    }
   } else {
     printHelp();
   }
@@ -894,15 +927,12 @@ void setup() {
   mqtt.setCallback(onMqttMessage);
   mqtt.setBufferSize(2048);     // a 30-sample motion window is ~1.2 kB
   mqtt.setKeepAlive(15);        // broker sends the "offline" will after ~22 s of silence
-<<<<<<< HEAD
 #if JAGSI_AZURE
   mqtt.setSocketTimeout(10);    // a TLS handshake on the ESP32 can take a few seconds
 #endif
-=======
 
   Serial.printf("[BOOT] device=%s topics=%s%s/...\n", DEVICE_ID, TOPIC_BASE, DEVICE_ID);
   printHelp();
->>>>>>> origin/main
 }
 
 void loop() {
@@ -910,6 +940,13 @@ void loop() {
 
   maintainWifi();
   maintainMqtt();
+
+  // Like a smartband screen, an expired pairing code is replaced on its own.
+  if (pairCode[0] && pairCodeExpired() && mqtt.connected()) {
+    newPairCode();
+    publishStatus();
+    printPairCode();
+  }
 
   if (now - lastSampleMs >= SENSOR_SAMPLE_MS) {
     // Drift-free 10 Hz grid. If the loop fell more than one period behind

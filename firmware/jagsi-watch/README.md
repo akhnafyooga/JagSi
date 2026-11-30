@@ -24,7 +24,8 @@ firmware/test/
 | DS18B20 read by cached address, async conversion | No OneWire bus search inside the 100 ms loop (plan section 6). |
 | Motion values clamped to +/-8 g and +/-500 deg/s | Bounds the JSON. Measured worst case is 1,394 bytes against the 1,600-byte serializer buffer and the 2,048-byte MQTT buffer. Oversized JSON is never truncated, it is not sent and a line is printed. |
 | `[HEALTH]` line every 10 s | Loop time, windows sent, gapped windows, missed samples, largest motion payload. Use it as evidence for R02. |
-| Serial Monitor commands | `scenario stable / rising_hr / falling_spo2 / rising_temperature / off`, `status`, `sos`. For the section 13 demo. |
+| Serial Monitor commands | `scenario stable / rising_hr / falling_spo2 / rising_temperature / off`, `status`, `sos`, `pair`. For the section 13 demo. |
+| Pairing code | Printed after `[MQTT] connected` as `[PAIR] Kode pemasangan: XXXXXX`, sent in the `status` message, valid 10 minutes. `pair` makes a new one. Typed on the hosted `/setup` page (docs/deploy-azure-vm-wokwi.md). |
 
 ### About the scenarios
 
@@ -49,7 +50,17 @@ potentiometers.
    `[SENSOR] MPU6050 OK`, `[SENSOR] DS18B20 OK`, `[WIFI] connected`,
    `[MQTT] connected`, `[MQTT] -> .../status`, then telemetry every 2 s and a
    `[MOTION]` line every 5th window (about 1,000 to 1,100 bytes at rest).
-7. Save the project and share the URL with the team (R01 evidence).
+7. Save the project and share the URL with the team (R01 evidence). The team's
+   saved project is [JagSi Watch v0.2.0](https://wokwi.com/projects/481394034315887617).
+
+The project only streams while someone has it running. Run one copy at a time: two
+copies publish as the same device and their readings interleave.
+
+To send through Azure IoT Hub instead of the public broker (for example to feed the
+hosted Azure VM), make a separate copy with `azure_roots.h`, `azure_method.h` and a
+generated `azure_config.h`, as described in
+[`docs/deploy-azure-vm-wokwi.md`](../../docs/deploy-azure-vm-wokwi.md). Never add
+`azure_config.h` to the public project.
 
 The free Wokwi tier compiles in a shared build queue, so the first build can take
 30 seconds or more.
@@ -126,4 +137,6 @@ Rafi's backend.
 
 - All readings are simulated, including the DS18B20 inside Wokwi.
 - The public broker has no authentication. Synthetic data only.
-- Physical MAX30102, casing (#7) and Azure transport (#8) remain future work.
+- Physical MAX30102 and casing (#7) remain future work. The Azure IoT Hub transport
+  (#8) is built in and enabled by adding `azure_config.h`; see
+  [`docs/azure-setup.md`](../../docs/azure-setup.md).

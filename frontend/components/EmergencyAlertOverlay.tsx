@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { formatTimestamp, type ApiAlert } from '@/lib/api';
 import { describeAlert } from '@/lib/realtime';
+import { whatsappLink } from '@/lib/whatsapp';
 
 import { Icon } from './Icon';
 
@@ -12,8 +13,11 @@ interface EmergencyAlertOverlayProps {
   /** How many other alerts are also waiting. */
   others: number;
   elderName: string;
+  /** The emergency contact saved in Profil, reached over WhatsApp. */
+  contact?: { name: string | null; phone: string | null };
   pending: boolean;
   ringing: boolean;
+  failure?: boolean;
   onAcknowledge(alertId: string): void;
   onMute(): void;
 }
@@ -36,8 +40,10 @@ export function EmergencyAlertOverlay({
   alert,
   others,
   elderName,
+  contact,
   pending,
   ringing,
+  failure,
   onAcknowledge,
   onMute,
 }: EmergencyAlertOverlayProps) {
@@ -45,84 +51,63 @@ export function EmergencyAlertOverlay({
   const vitals = alert.vitals ?? {};
   const shownVitals = VITAL_LABELS.filter(([key]) => typeof vitals[key] === 'number');
 
+  const sos = alert.alert_type === 'manual_sos';
+  const word = sos ? 'SOS' : 'JATUH';
+  const whatsapp = whatsappLink(contact?.phone,
+    `[JagSi] ${copy.title} (${formatTimestamp(alert.received_at)}). Mohon segera cek keadaan ${elderName}.`);
+
   return (
-    <div className="fixed inset-0 z-[60] mx-auto flex max-w-[430px] flex-col bg-error text-on-error">
+    <div className="sos-screen">
       <div
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="emergency-title"
         aria-describedby="emergency-body"
-        className="flex flex-1 flex-col px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-10"
+        className="sos-screen-inner"
       >
-        <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-on-error" />
-            Peringatan darurat
-          </span>
-          <span>Diterima {formatTimestamp(alert.received_at)}</span>
-        </div>
-
-        <div className="mt-10 flex flex-col items-center text-center">
-          <div className="flex h-24 w-24 animate-pulse items-center justify-center rounded-full bg-on-error/15 ring-4 ring-on-error/40">
-            <Icon name={copy.icon} filled className="text-[56px]" />
-          </div>
-          <h2 id="emergency-title" className="mt-6 text-2xl font-bold leading-tight">
-            {copy.title}
-          </h2>
-          <p id="emergency-body" className="mt-2 text-sm leading-relaxed text-on-error/90">
-            {copy.body}
-          </p>
-        </div>
+        <p className="sos-time"><Icon name="warning" filled /><time dateTime={alert.received_at}>{formatTimestamp(alert.received_at)}</time></p>
+        <p className="sos-word" data-long={!sos} aria-hidden="true">{word}</p>
+        <h2 id="emergency-title">{copy.title}</h2>
+        <p id="emergency-body">{copy.body}</p>
 
         {shownVitals.length > 0 ? (
-          <dl className="mt-6 grid grid-cols-3 gap-2 rounded-2xl bg-on-error/10 p-3 text-center">
+          <dl className="sos-vitals">
             {shownVitals.map(([key, label, unit]) => (
               <div key={key}>
-                <dt className="text-[11px] text-on-error/80">{label}</dt>
-                <dd className="text-lg font-semibold">
-                  {vitals[key]}
-                  <span className="ml-0.5 text-xs font-normal">{unit}</span>
-                </dd>
+                <dt>{label}</dt>
+                <dd>{vitals[key]}<small>{unit}</small></dd>
               </div>
             ))}
           </dl>
         ) : null}
 
-        {others > 0 ? (
-          <p className="mt-4 text-center text-xs font-medium">+{others} peringatan lain menunggu</p>
-        ) : null}
+        {others > 0 ? <p className="text-sm font-semibold">+{others} peringatan lain menunggu</p> : null}
+        {failure && <p role="status" className="text-sm font-semibold">Konfirmasi belum terkirim. Coba lagi.</p>}
 
-        <div className="mt-auto space-y-3 pt-8">
-          <button
-            type="button"
-            onClick={() => onAcknowledge(alert.alert_id)}
-            disabled={pending}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-on-error py-4 text-base font-bold text-error shadow-lg transition-transform active:scale-[0.98] disabled:opacity-70"
-          >
-            <Icon name="check_circle" filled className="text-[22px]" />
+        <div className="sos-actions">
+          <button type="button" onClick={() => onAcknowledge(alert.alert_id)} disabled={pending}>
+            <Icon name="check_circle" filled className="text-[24px]" />
             {pending ? 'Mengirim konfirmasi…' : 'Saya tangani'}
           </button>
-          <div className="grid grid-cols-2 gap-3">
-            <a
-              href="tel:119"
-              className="flex items-center justify-center gap-1.5 rounded-2xl border border-on-error/60 py-3 text-sm font-semibold"
-            >
-              <Icon name="call" className="text-[18px]" />
-              Panggil 119
+          {whatsapp ? (
+            <a className="sos-whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">
+              <Icon name="chat" filled className="text-[22px]" />
+              WhatsApp {contact?.name || 'pengasuh'}
             </a>
-            <button
-              type="button"
-              onClick={onMute}
-              disabled={!ringing}
-              className="flex items-center justify-center gap-1.5 rounded-2xl border border-on-error/60 py-3 text-sm font-semibold disabled:opacity-50"
-            >
-              <Icon name={ringing ? 'volume_off' : 'notifications_off'} className="text-[18px]" />
+          ) : (
+            <Link className="sos-whatsapp" href="/profil">
+              <Icon name="person_add" className="text-[22px]" />
+              Tambahkan nomor WhatsApp pengasuh
+            </Link>
+          )}
+          <div className="sos-actions-row">
+            <a href="tel:119"><Icon name="call" className="text-[20px]" />Panggil 119</a>
+            <button type="button" onClick={onMute} disabled={!ringing}>
+              <Icon name={ringing ? 'volume_off' : 'notifications_off'} className="text-[20px]" />
               {ringing ? 'Matikan suara' : 'Suara mati'}
             </button>
           </div>
-          <Link href="/darurat" className="block text-center text-xs font-medium underline underline-offset-2">
-            Lihat semua peringatan
-          </Link>
+          <Link href="/darurat">Lihat semua peringatan</Link>
         </div>
       </div>
     </div>

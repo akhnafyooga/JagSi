@@ -1,0 +1,88 @@
+/* ---------- Desktop layout (1024px and up only) ----------
+ * One container for navbar, page title, content and footer, so every edge
+ * lines up on every page. Mobile and tablet are untouched. */
+@media (min-width: 1024px) {
+  :root { --desk-w: min(calc(100% - 2 * var(--jagsi-gutter)), 1280px); }
+
+  main > header.sticky,
+  header[data-wide-dashboard],
+  .ungu-page-heading,
+  .ungu-page-heading[data-wide-dashboard],
+  .ungu-dashboard,
+  .desktop-overview,
+  .desktop-profile,
+  .history-layout,
+  .site-footer-inner {
+    width: var(--desk-w);
+    max-width: none;
+    margin-inline: auto;
+    padding-inline: 0;
+  }
+  main > header.sticky { padding-top: 20px; }
+  .ungu-page-heading { padding-block: 32px 28px; }
+  .ungu-page-heading h1 { font-size: clamp(44px, 4vw, 64px); }
+
+  /* Beranda: two independent columns, so a panel growing on one side (the AI
+     recommendations) never leaves a gap on the other. */
+  .desktop-overview { grid-template-columns: minmax(0, 1fr) 400px; gap: 32px; align-items: start; }
+  .desktop-overview .overview-main,
+  .desktop-overview .overview-aside { display: grid; gap: 20px; align-content: start; min-width: 0; }
+  .desktop-overview .overview-aside .ungu-alarm { order: -1; }
+  .desktop-overview .vital-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* Darurat: status and actions on the left, the alert log beside them at viewport height. */
+  .darurat-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
+  .darurat-layout > #log-kejadian {
+    position: sticky;
+    top: 104px;
+    max-height: calc(100vh - 128px);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .darurat-layout > #log-kejadian .alert-log-list { max-height: none; }
+
+  .darurat-layout .ungu-heart { margin-bottom: 0; }
+
+  /* Riwayat: chart gets the room, the reading detail stays a fixed side column. */
+  .history-layout { grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+}
+
+/* Profil: MCU, schedule and contacts on the left, sensors and settings on the right,
+   so neither column ends far above the other. */
+@media (min-width: 1024px) {
+  .desktop-profile { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .desktop-profile .profile-care { display: contents; }
+  .desktop-profile > .mcu-results { grid-column: 1; grid-row: 2; }
+  .desktop-profile .profile-care > :nth-child(1) { grid-column: 2; grid-row: 2 / span 2; }
+  .desktop-profile .profile-care > :nth-child(2) { grid-column: 1; grid-row: 3; }
+  .desktop-profile .profile-care > :nth-child(3) { grid-column: 1; grid-row: 4; }
+  .desktop-profile .profile-care > :nth-child(4) { grid-column: 2; grid-row: 4; }
+}
+
+/* Riwayat Peringatan: the heading stays, the alerts scroll inside the card. */
+.alert-log-list {
+  max-height: min(62vh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  padding-bottom: 20px;
+  scrollbar-width: thin;
+  scrollbar-color: #c9b8e6 transparent;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+.alert-log-list:focus-visible { outline: 2px solid #693af5; outline-offset: 2px; border-radius: 8px; }
+.alert-log-list::-webkit-scrollbar { width: 6px; }
+.alert-log-list::-webkit-scrollbar-thumb { background: #c9b8e6; border-radius: 3px; }
+
+/* Beranda below the two-column layout: keep the original reading order. */
+@media (max-width: 849px) {
+  .desktop-overview .overview-main, .desktop-overview .overview-aside { display: contents; }
+  .desktop-overview .overview-main > .min-w-0 { order: 1; }
+  .desktop-overview .ungu-insight { order: 2; }
+  .desktop-overview .mcu-results { order: 3; }
+  .desktop-overview .ungu-assistant { order: 4; }
+  .desktop-overview .ungu-alarm { order: 5; }
+}
+@media (min-width: 850px) and (max-width: 1023px) {
+  .desktop-overview .overview-main { display: grid; gap: 24px; align-content: start; min-width: 0; }
+}

@@ -34,7 +34,19 @@ export interface LiveVitals {
   error: string | null;
 }
 
+// This short-lived snapshot bridges the setup-to-dashboard client navigation.
+let firstReading: LiveVitals | null = null;
+
+export function rememberFirstReading(reading: LiveVitals) {
+  firstReading = reading;
+}
+
 const REFRESH_MS = 5000;
+const MAX_READING_AGE_MS = 10000;
+
+function isFresh(timestamp: string | null) {
+  return timestamp !== null && Date.now() - Date.parse(timestamp) < MAX_READING_AGE_MS;
+}
 
 /**
  * Subscribes the dashboard to live telemetry.
@@ -49,8 +61,10 @@ const REFRESH_MS = 5000;
  * through `usingMockData` so the UI can say so instead of pretending the numbers
  * are real.
  */
-export function useLiveVitals(): LiveVitals {
-  const [state, setState] = useState<LiveVitals>({
+export function useLiveVitals(useSetupReading = false): LiveVitals {
+  const [state, setState] = useState<LiveVitals>(() => {
+    if (useSetupReading && firstReading && isFresh(firstReading.lastUpdate)) return firstReading;
+    return {
     connection: 'connecting',
     vitals: mockVitals,
     alerts: mockAlerts,
@@ -58,12 +72,14 @@ export function useLiveVitals(): LiveVitals {
     lastUpdate: null,
     deviceState: null,
     error: null,
+    };
   });
 
   // Held in a ref so the polling fallback does not re-subscribe on every render.
-  const everConnected = useRef(false);
+  const everConnected = useRef(!state.usingMockData);
 
   useEffect(() => {
+    if (useSetupReading) firstReading = null;
     const controller = new AbortController();
     let stream: EventSource | null = null;
     let poll: ReturnType<typeof setInterval> | null = null;
@@ -74,7 +90,7 @@ export function useLiveVitals(): LiveVitals {
       everConnected.current = true;
       setState((prev) => ({
         ...prev,
-        connection,
+        connection: isFresh(payload.received_at) ? connection : 'stale',
         vitals: payload.vitals.map(toVital),
         usingMockData: false,
         lastUpdate: payload.received_at,
@@ -104,7 +120,7 @@ export function useLiveVitals(): LiveVitals {
     const loadOnce = async () => {
       try {
         const telemetry = await fetchLatestTelemetry(controller.signal);
-        applyTelemetry(telemetry, stream ? 'live' : 'stale');
+        applyTelemetry(telemetry, 'live');
       } catch (error) {
         if (controller.signal.aborted) return;
         markUnreachable(error instanceof Error ? error.message : 'backend unreachable');
@@ -119,6 +135,11 @@ export function useLiveVitals(): LiveVitals {
     };
 
     void loadOnce();
+    const freshness = setInterval(() => {
+      setState((previous) => previous.connection === 'live' && !isFresh(previous.lastUpdate)
+        ? { ...previous, connection: 'stale' }
+        : previous);
+    }, 1000);
 
     if (typeof EventSource !== 'undefined') {
       stream = new EventSource(STREAM_URL);
@@ -134,7 +155,7 @@ export function useLiveVitals(): LiveVitals {
         if (cancelled) return;
         setState((prev) => ({
           ...prev,
-          connection: prev.usingMockData ? prev.connection : 'live',
+          connection: prev.usingMockData ? prev.connection : isFresh(prev.lastUpdate) ? 'live' : 'stale',
           error: null,
         }));
       };
@@ -153,9 +174,10 @@ export function useLiveVitals(): LiveVitals {
       cancelled = true;
       controller.abort();
       stream?.close();
+      clearInterval(freshness);
       if (poll !== null) clearInterval(poll);
     };
-  }, []);
+  }, [useSetupReading]);
 
   return state;
 }

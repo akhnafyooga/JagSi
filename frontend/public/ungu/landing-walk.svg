@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="440" viewBox="0 0 600 440"><rect width="600" height="440" fill="#302045"/><circle cx="462" cy="197" r="145" fill="#624b80"/><path d="M0 350Q116 247 245 327T600 283V440H0Z" fill="#49345f"/><path d="M0 398Q114 300 231 381T600 351V440H0Z" fill="#251937"/><g id="Walk"><path d="M326 330l-15 79m41-80 49 69" stroke="#171124" stroke-width="25" stroke-linecap="round"/><path d="M302 322l14-74q6-20 37-15l25 16-12 82z" fill="#eaf0da"/><path d="M334 234q-18-11-13-38 4-22 27-17 22 7 17 33-4 24-31 22" fill="#cb896e"/><path d="M319 205q-12-25 11-31 28-10 41 17l-5 11q-12-19-37-11l-4 16" fill="#ebe0e9"/><g id="Arm"><path d="M337 257l-15 39 41 14" fill="none" stroke="#cb896e" stroke-width="18" stroke-linecap="round"/><path d="m348 305 9 3" stroke="#f56e36" stroke-width="16"/><rect x="346" y="298" width="12" height="12" rx="3" fill="#211337"/></g></g><path d="M512 389q15-32 38-48m-29 57q-2-21-20-35" stroke="#a798be" stroke-width="3" fill="none" stroke-linecap="round"/><style>
+#Walk{animation:walk-sway 5s ease-in-out infinite;transform-origin:337px 390px}
+#Arm{animation:arm-swing 5s ease-in-out infinite;transform-origin:337px 257px}
+@keyframes walk-sway{0%,100%{transform:rotate(0)}50%{transform:rotate(2deg) translateY(-4px)}}
+@keyframes arm-swing{0%,100%{transform:rotate(0)}50%{transform:rotate(-9deg)}}
+@media(prefers-reduced-motion:reduce){svg g{animation:none!important}}
+</style></svg>

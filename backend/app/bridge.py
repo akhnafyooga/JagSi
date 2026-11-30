@@ -288,6 +288,13 @@ class Bridge:
         self._broadcast({"type": "telemetry", "data": self.store.latest_telemetry(msg["device_id"])})
 
     def _handle_status(self, msg: Dict[str, Any]) -> None:
+        # The watch reports the pairing code it shows on its screen (hosted
+        # /setup, see hosted_pairing.py). Only its hash is kept, never broadcast.
+        code = msg.pop("pair_code", None)
+        expires_in = msg.pop("pair_code_expires_in", None)
+        if code is not None:
+            from .hosted_pairing import record_device_code
+            record_device_code(self.store.path, msg["device_id"], code, expires_in)
         self.store.upsert_device(msg)
         self._broadcast({"type": "status", "data": self.store.device(msg["device_id"])})
 

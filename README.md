@@ -1,453 +1,179 @@
 # JagSi — Jaga Lansia
 
-> **Cloud-connected wearable health monitoring and caregiver companion system for elderly individuals.**
+**When an elderly parent falls at home alone, every minute before someone knows counts.** JagSi is a wrist wearable and a caregiver web app. The watch reads heart rate, SpO₂, body temperature and motion. It raises an alert when it detects a fall or when the wearer presses SOS, and the alert reaches the family's phone within seconds. One tap then opens WhatsApp to the family's caregiver, and a second tap calls 119.
 
-JagSi (**Jaga Lansia**) is a wearable health-monitoring ecosystem designed to help elderly individuals stay safer while allowing family caregivers to remotely monitor their condition.
+Built by three students as a senior project.
 
-The system combines **embedded hardware, cloud telemetry, machine learning, and an accessible web dashboard** to provide real-time vital sign monitoring, automatic fall detection, emergency SOS alerts, and AI-generated health summaries.
+> **Simulation scope.** Every reading shown in this repository and on the demo deployment comes from a simulated ESP32 in [Wokwi](https://wokwi.com) and is labelled `SIM` on screen. The models are trained on synthetic data. JagSi is not a medical device and has not been validated on real patients.
 
----
+> **Live demo.** https://jagsi-demo-90ab.japaneast.cloudapp.azure.com — Azure VM fed by the Wokwi watch through Azure IoT Hub ([deployment evidence, 30 Nov 2026](docs/evidence/azure-vm-wokwi-2026-11-30.md)). Use a test Google account and fictional data.
 
-## Simulation delivery plan
+<table>
+  <tr>
+    <td align="center"><img src="docs/assets/readme/beranda.png" width="200" alt="Beranda: live heart-rate card for Ibu Ratna, marked SIM and Normal"><br><sub>Live readings</sub></td>
+    <td align="center"><img src="docs/assets/readme/sos.png" width="200" alt="Full-screen SOS alert with Saya tangani, WhatsApp Dimas and Panggil 119 buttons"><br><sub>SOS on the caregiver's phone</sub></td>
+    <td align="center"><img src="docs/assets/readme/brief.png" width="200" alt="Ringkasan AI card: Kabar Ibu Ratna hari ini, with the watch reading and its time"><br><sub>Daily brief in Bahasa Indonesia</sub></td>
+    <td align="center"><img src="docs/assets/readme/darurat.png" width="200" alt="Pusat darurat page with WhatsApp and 119 call buttons"><br><sub>Pusat darurat</sub></td>
+  </tr>
+</table>
 
-The [Wokwi team requirements](docs/wokwi-team-requirements.md) define the selected demonstration using simulated ESP32 inputs, JagSi-trained fall and vital-trend models, Supabase persistence and the caregiver dashboard. Akhnaf owns [models and firmware](https://github.com/akhnafyooga/JagSi/issues/20), Rafi owns [cloud and inference integration](https://github.com/akhnafyooga/JagSi/issues/21), and Akmal owns [dashboard and acceptance](https://github.com/akhnafyooga/JagSi/issues/22). The new implementation work is open.
+<sub>Real captures of the app at 390 × 844, fed by the simulated watch. The wearer "Ibu Ratna" and caregiver "Dimas" are fictional.</sub>
+
+## The problem
+
+**Indonesia is ageing quickly.** People aged 60 and over were about **12% of the population in 2024**, roughly one in eight Indonesians, according to [BPS, *Statistik Penduduk Lanjut Usia 2024*](https://www.bps.go.id/en/publication/2024/12/31/a00d4477490caaf0716b711d/statistik-penduduk-lanjutusia-2024.html). In the 2010 census the share was 7.59% ([RRI, citing BPS SUPAS 2025](https://berita.rri.co.id/semarang/nasional/2164486/indonesia-masuki-era-penuaan-lansia-tembus-12-persen)).
+
+**The family is the care system.** Most older Indonesians live with or depend on their children. The most common living arrangement is a three-generation household (35.37%), and **83% of older people depend financially on their family** ([GoodStats, citing BPS 2024](https://goodstats.id/article/83-lansia-ri-bergantung-secara-finansial-pada-keluarga-D4shP)). Most of the adult children who look after them also work. During the day the parent is often home alone, or with someone who cannot watch them all the time.
+
+**Falls are the emergency that families fear most, and the numbers back that up.**
+
+| Fact | Source |
+| --- | --- |
+| About **684,000 people die from falls every year**. Falls are the second leading cause of death from unintentional injury, after road traffic injuries. | [WHO fact sheet: Falls](https://www.who.int/news-room/fact-sheets/detail/falls) |
+| Adults **over 60** have the highest number of fatal falls. | [WHO fact sheet: Falls](https://www.who.int/news-room/fact-sheets/detail/falls) |
+| **Over 80%** of deaths from falls happen in low- and middle-income countries such as Indonesia. | [WHO fact sheet: Falls](https://www.who.int/news-room/fact-sheets/detail/falls) |
+| In a cohort of people over 90, **30% of those who fell and could not get up stayed on the floor for an hour or more**. Lying that long was linked to serious injury, hospital admission and moving into long-term care. | [Fleming & Brayne, *BMJ* 2008](https://www.bmj.com/content/337/bmj.a2227) |
+
+The injury is often not the worst part. The worst part is the time between the fall and the moment someone finds out. A parent who cannot reach a phone, or is too confused to use one, simply waits. JagSi is built to shorten that wait.
+
+### What JagSi changes
+
+| Without JagSi | With JagSi |
+| --- | --- |
+| The caregiver finds out about a fall at the next phone call or visit. | The fall or SOS opens a full-screen alert with an alarm on every open dashboard. |
+| The parent has to unlock a phone and dial a number. | The parent presses one button on the watch, or the watch detects the fall on its own. |
+| Siblings each wonder whether someone else has already gone. | One person presses **Saya tangani** ("I'll handle it"). The alert closes on every other screen, and the watch stops re-sending. |
+| Health numbers are a pile of readings nobody reads. | A daily brief in Bahasa Indonesia says what the latest readings and confirmed checkup results mean, and when they were taken. |
+
+## The three pillars
+
+1. **Detect.** The ESP32 watch streams vitals every 2 s and a 3 s motion window (30 samples at 10 Hz) every second. A fall classifier scores each window. The physical SOS button raises a `manual_sos` alert directly.
+2. **Alert.** Alerts are pushed over a WebSocket, not polled. The alert screen cannot be dismissed without an acknowledgement: muting only stops the sound. It offers WhatsApp to the emergency contact saved in Profil (with a prefilled message naming the wearer and the time) and a `tel:119` call. A dashboard that reconnects receives every alert nobody has handled yet.
+3. **Explain.** The Beranda brief combines the latest watch reading with medical checkup (MCU) results the caregiver has reviewed and confirmed. A small local model (Qwen2.5-0.5B with a LoRA adapter, running on the backend) arranges the brief. The backend inserts every name, number, unit and date from the evidence, so the model cannot invent them. If the model fails, the brief falls back to rules and is labelled *Ringkasan otomatis*.
+
+**Guardrails.** Simulated readings carry a `SIM` badge. Readings older than the freshness window are shown as stale rather than live. An active alert takes priority over routine advice. The brief gives no diet restrictions unless confirmed lab results support them.
+
+## How it works
+
+```text
+ ESP32 watch (Wokwi)                Backend (FastAPI)                     Caregiver (Next.js)
+ MAX30102 · MPU6050 · temp · SOS
+        │ MQTT / Azure IoT Hub (X.509)
+        ▼
+ ┌──────────────┐  Event Grid   ┌──────────────────────────────┐  SSE /api/stream   ┌─────────────────┐
+ │ telemetry    │ ────────────► │ validate → SQLite            │ ─────────────────► │ live vitals     │
+ │ motion window│               │ fall model scores the window │  WS  /ws/alerts    │ full-screen SOS │
+ │ manual SOS   │               │ alert store + ack            │ ─────────────────► │ WhatsApp / 119  │
+ └──────────────┘               │ daily brief (local LLM)      │  REST              │ daily brief     │
+        ▲                       │ mirror → Supabase (history)  │ ◄───────────────── │ "Saya tangani"  │
+        └────── ack_alert ───── └──────────────────────────────┘                    └─────────────────┘
+```
+
+1. The watch publishes telemetry, motion windows and device state over MQTT, either locally or to Azure IoT Hub with an X.509 device certificate.
+2. Azure Event Grid forwards hub messages to the backend. The backend checks that the device ID and payload match the [MQTT contract](docs/mqtt-contract.md), then writes to SQLite first.
+3. The fall model scores each motion window. A fall or SOS becomes an alert that is stored and then broadcast to every open dashboard.
+4. A caregiver acknowledges the alert. The backend records it, closes it on every other dashboard and tells the watch to stop re-sending.
+5. A separate worker mirrors readings and alerts to Supabase for cloud history and the vital-trend model, so an outage of the cloud database does not stop alerts.
+6. Google sign-in (Supabase Auth) holds the caregiver profile: wearer name, relationship, emergency contact and medication schedule.
+
+## Where it is in the code
+
+| Claim | Code | Test |
+| --- | --- | --- |
+| The watch sends 30-sample, 10 Hz motion windows and handles the `ack_alert` command | [`firmware/jagsi-watch/sketch.ino`](firmware/jagsi-watch/sketch.ino), [`motion_window.h`](firmware/jagsi-watch/motion_window.h) | [`firmware/test/test_motion_window.cpp`](firmware/test/test_motion_window.cpp), [`test_azure_method.cpp`](firmware/test/test_azure_method.cpp) |
+| Payloads that break the contract are rejected | [`backend/app/bridge.py`](backend/app/bridge.py), [`tools/jagsi_schema.py`](tools/jagsi_schema.py) | [`tests/test_schema.py`](tests/test_schema.py), [`backend/app/tests/test_window_contract.py`](backend/app/tests/test_window_contract.py) |
+| Falls are scored by a JagSi-trained model | [`backend/ml/inference.py`](backend/ml/inference.py), [`train.py`](backend/ml/train.py), [model card](backend/ml/model_card.md) | [`backend/ml/tests/test_inference.py`](backend/ml/tests/test_inference.py) |
+| Alerts are pushed, survive reconnects and close everywhere on one acknowledgement | [`backend/app/realtime.py`](backend/app/realtime.py), [`frontend/lib/useEmergencyAlerts.ts`](frontend/lib/useEmergencyAlerts.ts) | [`backend/app/tests/test_realtime.py`](backend/app/tests/test_realtime.py), [`frontend/lib/__tests__/useEmergencyAlerts.test.tsx`](frontend/lib/__tests__/useEmergencyAlerts.test.tsx) |
+| The SOS screen cannot be dismissed without an acknowledgement, and it offers WhatsApp and 119 | [`frontend/components/EmergencyAlertOverlay.tsx`](frontend/components/EmergencyAlertOverlay.tsx), [`frontend/lib/whatsapp.ts`](frontend/lib/whatsapp.ts) | [`EmergencyAlerts.test.tsx`](frontend/components/__tests__/EmergencyAlerts.test.tsx), [`EmergencyAlertOverlay.test.tsx`](frontend/components/__tests__/EmergencyAlertOverlay.test.tsx) |
+| The brief names the wearer from the profile, and its facts come from evidence | [`backend/app/device_brief.py`](backend/app/device_brief.py), [`evidence_summary.py`](backend/app/evidence_summary.py) | [`test_device_brief.py`](backend/app/tests/test_device_brief.py), [`test_evidence_summary.py`](backend/app/tests/test_evidence_summary.py) |
+| Only MCU rows the caregiver confirmed reach the brief | [`backend/app/mcu.py`](backend/app/mcu.py), [`frontend/app/mcu`](frontend/app/mcu) | [`test_mcu_quest.py`](backend/app/tests/test_mcu_quest.py), [`test_brief_input_validation.py`](backend/app/tests/test_brief_input_validation.py) |
+| A pairing code shown on the watch links it to one account | [`backend/app/hosted_pairing.py`](backend/app/hosted_pairing.py) | [`test_hosted_pairing.py`](backend/app/tests/test_hosted_pairing.py) |
+| The cloud mirror is idempotent and recovers its backlog | [`backend/demo/cloud.py`](backend/demo/cloud.py) | [`backend/demo/tests/test_cloud.py`](backend/demo/tests/test_cloud.py) |
+
+## What is real
+
+| Part | Status |
+| --- | --- |
+| **Wokwi watch → Azure IoT Hub → Event Grid → Azure VM** | **Live.** 108 telemetry messages and 208 motion windows in the 30 Nov session, 0 rejected; SOS acknowledged on the first attempt ([evidence](docs/evidence/azure-vm-wokwi-2026-11-30.md)). |
+| **Full-screen alert, acknowledgement on every dashboard, WhatsApp and 119** | **Live** on the deployment and covered by tests. |
+| **Google sign-in, caregiver profile, pairing code from the watch** | **Live** on the deployment. |
+| **Daily brief (local LLM with rules fallback)** | **Live.** 4,038 checks over 300 benchmark cases passed ([results](docs/daily-brief-input-quality.md)). The model was trained on 12 synthetic evidence states and is not clinically evaluated ([training notes](docs/local-llm-daily-brief.md)). |
+| **MCU report scanning** | **Prototype.** It extracted every expected row from four fictional reports. Noisy and blind reports have not been tested ([PRD](docs/mcu-scanning-onboarding-prd.md)). |
+| **Fall detection accuracy** | **Not yet trustworthy.** On held-out scripted events at the stored threshold of 0.11, all 24 falls were caught, but there were 94 false alerts (precision 0.203). Raising the threshold to 0.95 still left 42 false alerts, all from lying down deliberately ([AI technical report](docs/ai-technical-report.md)). |
+| **Physical watch, real sensors, real patients** | **Not started.** The [hardware BOM](docs/hardware-bom.md) and [calibration protocol](docs/fall-calibration.md) are written. |
+
+## What you have to trust
+
+| Concern | Today |
+| --- | --- |
+| **Who can see a wearer's data** | The demo runs as a single device. Backend checks that a caregiver owns a wearer are not in place yet, so use fictional data only ([deployed test D09](docs/deployed-flow-testing.md)). |
+| **False alarms** | They are common (see above). A real deployment needs real MPU6050 recordings, recalibration and a confirmation step before alerting. |
+| **Medical advice** | The brief shows readings and general WHO guidance with links. It does not diagnose. The reference ranges on screen are generic and have not been validated for older people. |
+| **Third parties** | Supabase stores the caregiver profile and the cloud history. WhatsApp only receives what the caregiver sends, from their own phone. The brief model runs on JagSi's backend, so no health data goes to an outside AI provider. |
+
+## What comes next
+
+- Record real falls and daily activities on a physical ESP32 + MPU6050 and retrain the fall model on them ([recording protocol](docs/recording-protocol.md)).
+- Ask the wearer "are you okay?" on the watch for a few seconds before alerting, to cut false alarms without hiding real falls.
+- Backend checks that a caregiver owns a wearer, plus multiple caregivers per wearer, before any real data.
+- Have clinicians review the Indonesian briefs.
+
+## Run it locally
+
+You need Python 3.12 and Node.js 20. Neither Azure nor a physical watch is needed.
+
+```bash
+# 1. Backend with simulated vitals and the presenter console on 127.0.0.1:8013
+cd backend
+pip install -r requirements-dev.txt
+JAGSI_LOCAL_VITALS=stable JAGSI_DEMO_CONSOLE=1 JAGSI_DB_PATH=./jagsi-local.db \
+  uvicorn app.main:app --host 127.0.0.1 --port 8013
+
+# 2. Dashboard on http://127.0.0.1:3000
+cd frontend
+cp .env.local.example .env.local      # set NEXT_PUBLIC_JAGSI_API=http://127.0.0.1:8013
+npm ci && npm run dev
+```
+
+Open http://127.0.0.1:8013/demo-console to switch the vitals to *Kritis*, pause the watch, or simulate a fall or SOS. Press **Aktifkan alarm darurat** on the dashboard once, because browsers only allow sound after a click.
+
+To use the Wokwi watch over MQTT, follow [`firmware/README.md`](firmware/README.md) and [`backend/README.md`](backend/README.md). For Azure IoT Hub, see [`docs/azure-setup.md`](docs/azure-setup.md) and [`docs/deploy-azure-vm-wokwi.md`](docs/deploy-azure-vm-wokwi.md).
+
+Checks (the same ones CI runs on every pull request):
+
+```bash
+cd backend && python -m pytest -q
+cd frontend && npm run lint && npx tsc --noEmit && npm test
+bash firmware/test/check_sketch.sh
+```
+
+## Repository layout
+
+| Path | What |
+| --- | --- |
+| [`firmware/jagsi-watch/`](firmware/jagsi-watch) | ESP32 sketch, Wokwi diagram, Azure IoT transport |
+| [`backend/app/`](backend/app) | FastAPI: MQTT / Event Grid bridge, SQLite store, alerts WebSocket, daily brief, MCU scan, pairing |
+| [`backend/ml/`](backend/ml) | Fall model training, inference, threshold tuning, brief benchmarks |
+| [`backend/demo/`](backend/demo) | Supabase mirror worker and vital-trend model |
+| [`frontend/`](frontend) | Next.js caregiver app in Bahasa Indonesia: Beranda, Riwayat, Darurat, Profil, MCU, Setup |
+| [`infra/azure/`](infra/azure) | IoT Hub, device certificate, Event Grid and VM scripts |
+| [`tools/`](tools) | Fake device, MQTT monitor, payload schema |
+| [`tests/`](tests) | Firmware contract and pipeline tests |
+| [`docs/`](docs) | Project portal, contracts, deployment guides, validation evidence |
+
+## Docs
+
+- [Project portal](https://akhnafyooga.github.io/JagSi/) · [docs/index.md](docs/index.md)
+- [MQTT contract](docs/mqtt-contract.md) · [Cloud inference](docs/cloud-inference.md) · [AI technical report](docs/ai-technical-report.md)
+- [Deployed acceptance test](docs/deployed-flow-testing.md) · [Finalization week](docs/finalization-week.md)
+- Weekly validation: [week 6](docs/week6-validation.md), [week 7](docs/week7-validation.md), [week 8](docs/week8-validation.md)
 
 ## Team
 
-| Role             | Name                     | Student ID |
-| ---------------- | ------------------------ | ---------- |
-| **Group Leader** | Rafi Busthami            | 532760     |
-| **Member**       | Akhnaf Fawzan Yogatrisna | 536720     |
-| **Member**       | Akmal Rafli Fauzan       | 533033     |
-
----
-
-## Product Goals
-
-JagSi aims to build an accessible and cloud-connected wearable system that provides:
-
-* Real-time heart-rate monitoring
-* SpO₂ monitoring
-* Body-temperature monitoring
-* Automatic fall detection
-* Physical emergency SOS activation
-* Emergency alerts for caregivers
-* Real-time health telemetry dashboard
-* AI-driven health risk summaries
-* Historical health data for monitoring and evaluation
-
-The system is designed around the needs of elderly individuals and their caregivers, with an emphasis on simplicity, accessibility, and rapid emergency notification.
-
----
-
-## Target System Architecture
-
-```text
-┌──────────────────────────────────────────────────────────────┐
-│                         JAGSI SYSTEM                         │
-└──────────────────────────────────────────────────────────────┘
-
-        ┌─────────────────────────────┐
-        │      1. WEARABLE DEVICE     │
-        │                             │
-        │  ESP32                      │
-        │   ├── MAX30102              │
-        │   │    ├─ Heart Rate        │
-        │   │    └─ SpO₂              │
-        │   │                         │
-        │   ├── MPU6050               │
-        │   │    └─ Motion / Fall     │
-        │   │                         │
-        │   ├── Temperature Sensor    │
-        │   └── Physical SOS Button   │
-        └──────────────┬──────────────┘
-                       │
-                       │ MQTT
-                       ▼
-        ┌─────────────────────────────┐
-        │       2. CLOUD + AI         │
-        │                             │
-        │  Azure IoT Hub              │
-        │        ↓                    │
-        │  Event Grid / Telemetry     │
-        │        ↓                    │
-        │  FastAPI Backend            │
-        │        ↓                    │
-        │  ┌───────────────────────┐  │
-        │  │ Fall Detection ML     │  │
-        │  │ Gemini AI             │  │
-        │  └───────────────────────┘  │
-        └──────────────┬──────────────┘
-                       │
-                       │ WebSocket (alerts) / SSE (telemetry) / REST
-                       ▼
-        ┌─────────────────────────────┐
-        │   3. CAREGIVER DASHBOARD    │
-        │                             │
-        │        Next.js Web App      │
-        │                             │
-        │  ├── Live Vital Signs       │
-        │  ├── Emergency Alerts       │
-        │  ├── Historical Charts      │
-        │  ├── Alert Logs             │
-        │  └── AI Health Summary      │
-        └─────────────────────────────┘
-```
-
----
-
-## Planned Product Features
-
-### 1. Embedded Hardware and Telemetry
-
-The wearable device uses an **ESP32** as its primary microcontroller and interfaces with health and motion sensors.
-
-Hardware components:
-
-* ESP32
-* MAX30102
-* MPU6050
-* Temperature sensor
-* Physical emergency SOS button
-
-The wearable continuously collects health and motion data and streams telemetry to the cloud through MQTT. The planned sensor sampling rate is **10 Hz** for continuous tracking.
-
-Collected data includes:
-
-```text
-Heart Rate
-SpO₂
-Body Temperature
-Motion Vectors
-```
-
-### 2. Emergency Detection
-
-JagSi supports two primary emergency mechanisms.
-
-#### Automatic Fall Detection
-
-Motion data from the MPU6050 is processed to identify potential falls using a machine-learning classification model.
-
-The model uses motion characteristics such as:
-
-* Accelerometer spikes
-* Pitch
-* Roll
-* Impact-related movement
-
-When a potential fall is detected, the system can trigger an emergency notification to the caregiver.
-
-#### Manual SOS
-
-The wearable includes a physical **SOS button** that allows the elderly user to manually trigger an emergency alert.
-
-### 3. Cloud Infrastructure
-
-JagSi uses cloud infrastructure to receive and process wearable telemetry.
-
-```text
-ESP32
-  │
-  │ MQTT
-  ▼
-Azure IoT Hub
-  │
-  ▼
-Event Grid
-  │
-  ▼
-Backend Services
-  │
-  ├── Fall Detection
-  ├── Health Data Processing
-  └── AI Health Summary
-```
-
-The cloud layer provides the ingestion endpoint for wearable telemetry and uses secure MQTT authentication through device certificates.
-
-### 4. AI Health Assistant
-
-JagSi integrates **Gemini API** and a **FastAPI backend** to transform raw health telemetry into easier-to-understand health summaries.
-
-The AI component is intended to provide:
-
-* Natural-language health summaries
-* Health risk information
-* Bahasa Indonesia summaries
-* AI-assisted caregiver information
-
-This allows caregivers to understand health telemetry without having to interpret raw sensor values themselves.
-
-### 5. Caregiver Dashboard
-
-The caregiver-facing application is developed using **Next.js**.
-
-The dashboard provides:
-
-* Real-time vital-sign gauges
-* Historical health charts
-* Emergency alert notifications
-* Alert logs
-* AI-generated health summaries
-
-The interface prioritizes accessibility and high-contrast visual design for family caregivers.
-
----
-
-## Target Users
-
-### Elderly Individuals
-
-The wearable is designed to be:
-
-* Simple to operate
-* Non-intrusive
-* Easy to understand
-* Equipped with a physical SOS button
-* Usable with minimal technical knowledge
-
-### Family Caregivers and Adult Children
-
-Caregivers can use the web dashboard to:
-
-* Monitor vital signs
-* Receive emergency alerts
-* Review health trends
-* Understand AI-generated health summaries
-
-### Healthcare Providers
-
-The system can provide historical health telemetry that may be exported for evaluation, including:
-
-* Heart rate
-* SpO₂
-* Body temperature
-* Fall frequency
-
-These user groups and their needs are defined in the project's SDLC design.
-
----
-
-## Functional Requirements
-
-| ID      | Requirement                                                                                                                                                      |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **FR1** | The system shall collect and monitor heart rate, SpO₂, and body temperature from the wearable and stream the data to the cloud.                                  |
-| **FR2** | The system shall detect emergency events, including automatic fall detection and manual SOS activation, and send emergency alerts to caregivers.                 |
-| **FR3** | The system shall provide caregivers with a web dashboard containing real-time telemetry, emergency alerts, and AI-generated health risk summaries in Indonesian. |
-
----
-
-## Technology Stack
-
-| Layer                   | Technology              |
-| ----------------------- | ----------------------- |
-| Microcontroller         | ESP32                   |
-| Health Sensor           | MAX30102                |
-| Motion Sensor           | MPU6050                 |
-| Communication           | MQTT                    |
-| Cloud Platform          | Microsoft Azure         |
-| IoT Infrastructure      | Azure IoT Hub           |
-| Cloud Events            | Azure Event Grid        |
-| Backend                 | FastAPI                 |
-| Machine Learning        | Fall Detection ML Model |
-| AI                      | Gemini API              |
-| Frontend                | Next.js                 |
-| Real-time Communication | WebSocket for emergency alerts, Server-Sent Events for telemetry |
-| UI Design               | Figma                   |
-
-The technology choices correspond to the architecture and project breakdown defined in the project worksheet.
-
----
-
-## Development Methodology
-
-JagSi follows **Agile development using the Scrum framework**, with **2-week sprint cycles**.
-
-Agile was selected because JagSi requires simultaneous development and integration of:
-
-* Embedded hardware
-* Cloud infrastructure
-* Backend services
-* Machine learning
-* Frontend interfaces
-
-The methodology also supports iterative caregiver and user feedback and rapid testing of complex components such as fall-detection models.
-
----
-
-## Development Roadmap
-
-The [sprint status](docs/index.md#sprint-status) tracks delivery against the original six workstreams.
-
-## Run the development baseline
-
-<<<<<<< HEAD
-Each sprint represents two project sessions according to the project Gantt chart.
-
----
-
-## Project Structure
-
-```text
-JagSi/
-├── firmware/                 ESP32 watch (Arduino C++)
-│   ├── jagsi-watch/          sketch.ino, Wokwi diagram.json, Azure transport
-│   └── test/                 host tests and a type-check of the sketch
-├── backend/                  FastAPI service, see backend/README.md
-│   ├── app/                  MQTT / Event Grid bridge, API, SSE, alert WebSocket,
-│   │                         Gemini summary, SQLite store
-│   ├── ml/                   fall classification model and re-tuning
-│   └── scripts/              dev broker and end-to-end checks
-├── frontend/                 Next.js caregiver dashboard (Bahasa Indonesia)
-│   ├── app/                  pages: Beranda, Monitoring, Riwayat, Profil, Darurat
-│   ├── components/           UI, including the emergency alert screen
-│   └── lib/                  API client, live data hooks, alarm
-├── infra/azure/deploy.sh     creates the IoT Hub, device and Event Grid subscription
-├── tools/                    fake device and MQTT monitor for testing without hardware
-├── tests/                    payload schema and pipeline tests for the firmware contract
-├── docs/                     GitHub Pages site, MQTT contract, Azure setup,
-│                             hardware BOM, weekly validation results
-└── .github/workflows/        CI
-```
-
----
-
-## Getting Started
-
-You need Python 3.12, Node.js 20 and, for the device, either [Wokwi](https://wokwi.com)
-or the fake device in `tools/`. Azure and a Gemini key are optional for local work.
-
-### 1. Local MQTT broker
-
-```bash
-cd backend
-pip install -r requirements-dev.txt amqtt
-python3 scripts/dev_broker.py --port 1883
-```
-
-### 2. Backend
-
-```bash
-cd backend
-JAGSI_MQTT_HOST=127.0.0.1 uvicorn app.main:app --reload --port 8000
-```
-
-Optional: `GEMINI_API_KEY=...` for AI summaries (without it, a rule-based summary is
-shown and labelled as such). All settings are listed in `backend/README.md`.
-
-### 3. Dashboard
-
-```bash
-cd frontend
-cp .env.local.example .env.local      # NEXT_PUBLIC_JAGSI_API=http://localhost:8000
-npm ci
-npm run dev                           # http://localhost:3000
-```
-
-On the first visit, press **Aktifkan alarm darurat** once. Browsers only allow sound
-and notifications after a click.
-
-### 4. A device
-
-Either load `firmware/jagsi-watch` in Wokwi (see `firmware/README.md`), or:
-
-```bash
-python3 tools/fake_device.py --host 127.0.0.1 --device-id jagsi-watch-01 --fall-at 5
-```
-
-A few seconds later the dashboard shows the emergency screen and rings until someone
-presses **Saya tangani**.
-
-### Azure IoT Hub
-
-Run `infra/azure/deploy.sh` and follow `docs/azure-setup.md`; then start the backend
-with `JAGSI_INGEST=azure`.
-
----
-
-## Real-time Notifications
-
-Emergencies reach the caregiver without polling:
-
-```text
-watch --MQTT/IoT Hub--> backend --stores alert--> WS /ws/alerts --> every open dashboard
-                                                       │                 │
-watch <--ack_alert------ backend <--"Saya tangani"-----┘   full-screen alert, alarm,
-                                                           system notification
-```
-
-- A fall or SOS opens a full-screen alert on whatever page is open, with an alarm
-  tone and, if the tab is in the background, a system notification.
-- The alert stays until a caregiver presses **Saya tangani**; muting only stops the
-  sound. The acknowledgement closes it on every other open dashboard and stops the
-  watch from re-sending.
-- A dashboard that reconnects receives every alert nobody has handled yet.
-- Telemetry keeps using Server-Sent Events (`/api/stream`), which only needs one
-  direction.
-
----
-
-## CI/CD
-
-GitHub Actions (`.github/workflows/main.yml`) runs on every push to `main` and
-`feat/**` and on every pull request:
-
-| Job | What it runs |
-|-----|--------------|
-| Frontend | `npm ci`, lint, type check, Vitest, production build (Node.js 20) |
-| Backend | pytest, the MQTT pipeline check, the Event Grid check, the real-time alert check, and a non-blocking model validation (Python 3.12) |
-| Firmware | motion-window and direct-method tests in C++, and a type-check of `sketch.ino` for both transports |
-
----
-
-## Project Documentation
-
-The project documentation includes:
-
-* Product goals
-* User requirements
-* Use Case Diagram
-* Entity Relationship Diagram
-* Low-Fidelity Wireframe
-* Functional Requirements
-* System Architecture
-* Project Breakdown
-* Gantt Chart
-* GitHub Project Management
-* GitHub Actions CI/CD
-
----
-
-## Project Status
-
-**Development Status:** In Development (Week 8)
-
-| Sprint | Focus | Status |
-|--------|-------|--------|
-| Sprint 1 | Brainstorming and SDLC Planning | Done |
-| Sprint 2 | Low-Fidelity Wireframing and Wokwi Hardware Simulation | Done |
-| Sprint 3 | Azure IoT Hub and MQTT Ingestion | MQTT done; Azure code done, deployment pending |
-| Sprint 4 | ML Model and Gemini AI Backend | Gemini done; model threshold waits for real sensor recordings |
-| Sprint 5 | Caregiver Web Application | In progress: live vitals, AI summary, emergency alerts done |
-| Sprint 6 | End-to-End Testing, CI/CD and Final Documentation | CI in place |
-
-Progress per week is documented in `docs/week6-validation.md`,
-`docs/week7-validation.md` and `docs/week8-validation.md`.
-=======
-The documented end-to-end development setup lives on the [Week 6 integration branch](https://github.com/akhnafyooga/JagSi/tree/b6278df5fbc6444be805a0cb0970a5b24665981f). Follow its [firmware setup](https://github.com/akhnafyooga/JagSi/blob/b6278df5fbc6444be805a0cb0970a5b24665981f/firmware/README.md) and [backend and dashboard setup](https://github.com/akhnafyooga/JagSi/blob/b6278df5fbc6444be805a0cb0970a5b24665981f/backend/README.md) for the MQTT development environment.
-
-## Project Status
-
-**17 November 2026**
-
-| Workstream | Current evidence |
-| --- | --- |
-| Wearable and MQTT | Wokwi firmware publishes telemetry, alerts, and device state and receives commands. Heart rate and SpO2 are simulated in Wokwi. Physical sensor and casing validation remain open. |
-| Week 6 integration | PR #18 contains the 30-sample, 10 Hz motion windows, FastAPI MQTT bridge, SQLite storage, and live dashboard feed over server-sent events. The pull request is open. |
-| Fall detection | The original model scored 0.985 recall and 0.914 precision on held-out synthetic windows from its training generator. Firmware-shaped synthetic validation yielded 0.401 precision and flagged 96.0% of walking windows at threshold 0.11. The [calibration protocol](docs/fall-calibration.md) is complete. Physical MPU6050 calibration and held-out evaluation remain open. |
-| Azure and Gemini | Week 7 reports local Event Grid replay, threshold-retuning tooling, and Bahasa Indonesia summaries and chat with a rule-based fallback. A published Week 7 commit, live Azure and Gemini checks, and an ESP32 target build are pending. |
-
-See the [project portal](docs/index.md) for sprint status, issue links, and validation evidence.
->>>>>>> origin/main
+| Role | Name | Student ID | Workstream |
+| --- | --- | --- | --- |
+| **Group leader** | Rafi Busthami | 532760 | [Cloud and inference integration](https://github.com/akhnafyooga/JagSi/issues/21) |
+| Member | Akhnaf Fawzan Yogatrisna | 536720 | [Models and firmware](https://github.com/akhnafyooga/JagSi/issues/20) |
+| Member | Akmal Rafli Fauzan | 533033 | [Dashboard and acceptance](https://github.com/akhnafyooga/JagSi/issues/22) |
+
+Built with Agile Scrum in two-week sprints.

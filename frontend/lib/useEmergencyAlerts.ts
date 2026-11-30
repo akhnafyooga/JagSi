@@ -29,6 +29,7 @@ export interface EmergencyAlerts {
   /** Bumps on every alert or acknowledgement, so lists can refetch their history. */
   revision: number;
   error: string | null;
+  acknowledgementFailed: string | null;
   acknowledge(alertId: string): Promise<void>;
 }
 
@@ -47,6 +48,7 @@ export function useEmergencyAlerts(options: EmergencyAlertOptions = {}): Emergen
   const [pending, setPending] = useState<string[]>([]);
   const [connection, setConnection] = useState<AlertConnection>('connecting');
   const [revision, setRevision] = useState(0);
+  const [acknowledgementFailed, setAcknowledgementFailed] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const socketRef = useRef<WebSocket | null>(null);
@@ -106,6 +108,7 @@ export function useEmergencyAlerts(options: EmergencyAlertOptions = {}): Emergen
           setError(msg.data.message);
           if (msg.data.alert_id) {
             const id = msg.data.alert_id;
+            setAcknowledgementFailed(id);
             setPending((p) => p.filter((x) => x !== id));
           }
           return;
@@ -117,6 +120,7 @@ export function useEmergencyAlerts(options: EmergencyAlertOptions = {}): Emergen
         }
         if (msg.type === 'alert_ack' || msg.type === 'ack_result') {
           const id = msg.data.alert_id;
+          setAcknowledgementFailed(failed => failed === id ? null : failed);
           setPending((p) => p.filter((x) => x !== id));
         }
         if (msg.type === 'alert' || msg.type === 'alert_ack') setRevision((r) => r + 1);
@@ -157,6 +161,7 @@ export function useEmergencyAlerts(options: EmergencyAlertOptions = {}): Emergen
 
   const acknowledge = useCallback(
     async (alertId: string) => {
+      setAcknowledgementFailed(failed => failed === alertId ? null : failed);
       setPending((p) => (p.includes(alertId) ? p : [...p, alertId]));
       const ws = socketRef.current;
       if (ws && ws.readyState === 1) {
@@ -171,6 +176,7 @@ export function useEmergencyAlerts(options: EmergencyAlertOptions = {}): Emergen
         setRevision((r) => r + 1);
         setError(null);
       } catch (err) {
+        setAcknowledgementFailed(alertId);
         setError(err instanceof Error ? err.message : 'gagal mengonfirmasi peringatan');
       } finally {
         setPending((p) => p.filter((x) => x !== alertId));
@@ -179,5 +185,5 @@ export function useEmergencyAlerts(options: EmergencyAlertOptions = {}): Emergen
     [commit],
   );
 
-  return { connection, open, pending, revision, error, acknowledge };
+  return { connection, open, pending, revision, error, acknowledgementFailed, acknowledge };
 }

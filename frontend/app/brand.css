@@ -1,0 +1,31 @@
+/* Brand polish: textured panels and orange primary actions. */
+
+/* ---------- 4. Textured panels (every dashboard panel, not the landing page) ---------- */
+
+.site-shell .ungu-panel {
+  background-image: radial-gradient(circle at 1px 1px, rgb(106 61 232 / 9%) 1px, transparent 1.3px);
+  background-size: 14px 14px;
+}
+.site-shell .ungu-heart {
+  background-image:
+    linear-gradient(rgb(232 219 255 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(232 219 255 / 5%) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+}
+
+/* ---------- Orange primary actions (Strava-style orange, white text) ---------- */
+:root { --jagsi-action-orange: #fc4c02; --jagsi-action-orange-hover: #e04300; }
+.landing-cta, .summary-disclosure, .account-action, .watch-off-actions button, .ungu-alarm {
+  background: var(--jagsi-action-orange);
+  color: #fff;
+  font-weight: 700;
+}
+.landing-cta:hover, .summary-disclosure:hover, .account-action:hover, .watch-off-actions button:hover, .ungu-alarm:hover {
+  background: var(--jagsi-action-orange-hover);
+}
+.landing-cta:disabled, .account-action:disabled { opacity: .6; }
+
+/* Landing "Set up JagSi" keeps the brand purple. */
+.landing-cta.landing-setup-link:not([data-floating=true]) { background: #693af5; color: #fff; }
+.landing-cta.landing-setup-link:not([data-floating=true]):hover { background: #5a2fd6; }

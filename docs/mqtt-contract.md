@@ -97,9 +97,17 @@ Subscribe to everything from all devices: `jagsi/abal/v1/+/#`
 ### 3.3 `status` (retained)
 
 ```json
-{ "device_id": "jagsi-watch-01", "state": "online", "fw": "0.1.0",
-  "battery_level": 87, "rssi": -60, "ip": "10.10.0.2", "interval_ms": 2000 }
+{ "device_id": "jagsi-watch-01", "state": "online", "fw": "0.2.1",
+  "battery_level": 87, "rssi": -60, "ip": "10.10.0.2", "interval_ms": 2000,
+  "pair_code": "K7Q2MX", "pair_code_expires_in": 587 }
 ```
+
+`pair_code` (since firmware 0.2.1) is the 6-character code the watch shows in
+its Serial Monitor for the hosted `/setup` page (alphabet `A-Z` and `2-9`
+without `0 O 1 I L`). `pair_code_expires_in` is its remaining lifetime in
+seconds, at most 600. The backend stores only a SHA-256 hash of the code and
+drops both fields before the status is stored or broadcast
+(`backend/app/hosted_pairing.py`).
 
 Last Will (sent by the broker if the device disconnects without saying goodbye):
 
