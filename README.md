@@ -2,7 +2,18 @@
 
 **When an elderly parent falls at home alone, every minute before someone knows counts.** JagSi is a wrist wearable and a caregiver web app. The watch reads heart rate, SpO₂, body temperature and motion. It raises an alert when it detects a fall or when the wearer presses SOS, and the alert reaches the family's phone within seconds. One tap then opens WhatsApp to the family's caregiver, and a second tap calls 119.
 
-Built by three students as a senior project.
+Built by three students for the **Information Engineering Senior Project Practicum (DTETI)**. Module 1 of the practicum requires a real, data-backed problem, a web application that uses **computer networking, cloud computing and artificial intelligence**, and a deployment on the department's Azure account. The sections below follow that module.
+
+| Module 1 item | JagSi |
+| --- | --- |
+| Group | **JagSi** · leader **Rafi Busthami** ([roles](#team-and-roles)) |
+| Product name and type | **JagSi (Jaga Lansia)**, a responsive **web application** for caregivers plus a wrist wearable ([why a web app](docs/engineering/software/README.md#why-a-web-application)) |
+| Problem, with data | [The problem](#the-problem) |
+| Solution and feature design | [The three pillars](#the-three-pillars) · [How it works](#how-it-works) |
+| Competitor analysis | [Competitor analysis](#competitor-analysis) |
+| Lean Canvas | [Lean Canvas](#lean-canvas) |
+| Assessment criteria | [How JagSi meets the assessment criteria](#how-jagsi-meets-the-assessment-criteria) |
+| Detailed engineering docs | [Engineering documentation](#engineering-documentation) |
 
 > **Simulation scope.** Every reading shown in this repository and on the demo deployment comes from a simulated ESP32 in [Wokwi](https://wokwi.com) and is labelled `SIM` on screen. The models are trained on synthetic data. JagSi is not a medical device and has not been validated on real patients.
 
@@ -45,6 +56,10 @@ The injury is often not the worst part. The worst part is the time between the f
 | Siblings each wonder whether someone else has already gone. | One person presses **Saya tangani** ("I'll handle it"). The alert closes on every other screen, and the watch stops re-sending. |
 | Health numbers are a pile of readings nobody reads. | A daily brief in Bahasa Indonesia says what the latest readings and confirmed checkup results mean, and when they were taken. |
 
+### Can three students solve it in one semester?
+
+Module 1 asks whether the problem is urgent and whether a solution is feasible in one semester. A wearable that alerts the family is buildable with an ESP32, standard sensors and cloud services the department already provides. Clinical accuracy is not. JagSi therefore scopes the semester to a working **end-to-end system on a simulated watch**: real networking, a real Azure deployment and team-trained models. It also records what still needs physical hardware and real data ([What is real](#what-is-real)).
+
 ## The three pillars
 
 1. **Detect.** The ESP32 watch streams vitals every 2 s and a 3 s motion window (30 samples at 10 Hz) every second. A fall classifier scores each window. The physical SOS button raises a `manual_sos` alert directly.
@@ -75,6 +90,55 @@ The injury is often not the worst part. The worst part is the time between the f
 4. A caregiver acknowledges the alert. The backend records it, closes it on every other dashboard and tells the watch to stop re-sending.
 5. A separate worker mirrors readings and alerts to Supabase for cloud history and the vital-trend model, so an outage of the cloud database does not stop alerts.
 6. Google sign-in (Supabase Auth) holds the caregiver profile: wearer name, relationship, emergency contact and medication schedule.
+
+## How JagSi meets the assessment criteria
+
+| Module 1 criterion | Weight | How JagSi meets it | Details |
+| --- | --- | --- | --- |
+| Problem formulation and the developed solution | 10% | Problem backed by BPS, WHO and BMJ data. A solution scoped to one semester. Competitor analysis and a Lean Canvas. | [The problem](#the-problem) · [Competitors](#competitor-analysis) · [Lean Canvas](#lean-canvas) |
+| **Product implements computer networking** | 20% | MQTT over TLS 1.2 with X.509 device certificates, IoT Hub direct methods, Event Grid HTTPS webhooks, REST, Server-Sent Events and WebSocket (`wss://`) behind an Nginx reverse proxy, with a DNS name and Let's Encrypt. Delivery is reliable over QoS 0 through re-sends and acknowledgements. | [Cloud and networking](docs/engineering/cloud/README.md#computer-networking) · [Embedded networking](docs/engineering/embedded/README.md#networking-on-the-device) |
+| **Product implements cloud computing** | 20% | On the department's Azure account: IoT Hub and Event Grid (PaaS) and a virtual machine (IaaS). Supabase Auth and PostgreSQL (SaaS/DBaaS) for sign-in and cloud history, plus Wokwi (SaaS). | [Cloud engineering](docs/engineering/cloud/README.md) |
+| **Product implements artificial intelligence** | 20% | Two team-trained Random Forests (fall detection, vital trends), a team-fine-tuned Qwen2.5-0.5B LoRA for the Indonesian daily brief, and OCR for checkup reports. Each has a rule-based fallback. | [AI implementation](docs/engineering/ai/README.md) |
+| Product demo runs smoothly | 5% | Scripted demo guide, presenter console, Wokwi scenarios, and fallbacks for cloud or model outages | [Demo guide](docs/engineering/software/README.md#demo-guide) |
+| Well-documented development process | 20% | Git with feature branches, pull requests and CI. This README, four engineering READMEs, runbooks, and dated evidence for every claim. | [Development process](docs/engineering/software/README.md#development-process-git) · [Docs](#docs) |
+| Engineering design throughout / outputs match outcomes | 5% + 5% | Contracts first ([MQTT](docs/mqtt-contract.md), [cloud](docs/cloud-inference.md)), requirements R01–R13 with owners, and release gates G1–G5 | [Team requirements](docs/wokwi-team-requirements.md) · [Finalization](docs/finalization-week.md) |
+
+## Engineering documentation
+
+Each discipline has its own detailed README. Start here, then follow the link for your area.
+
+| Discipline | Module 1 role | What the README covers | Read |
+| --- | --- | --- | --- |
+| **AI implementation** | AI Engineer | Fall detection and vital-trend models (data, features, training, results, limits), the daily-brief LLM (LoRA fine-tuning, constrained decoding, grounding, safety rules), MCU OCR extraction | [docs/engineering/ai](docs/engineering/ai/README.md) |
+| **Cloud engineering and networking** | Cloud Engineer | Azure IoT Hub, Event Grid and VM, Supabase, the protocol table layer by layer, addressing, DNS and TLS, reliability, security, cost on Azure for Students, deployment runbooks and live results | [docs/engineering/cloud](docs/engineering/cloud/README.md) |
+| **Software engineering** | Software Engineer, UI/UX Designer | Why a web app, Next.js and FastAPI architecture, pages and API, the emergency screen, WhatsApp and alarm design, UI/UX rules, tests and CI, Git workflow, step-by-step demo guide | [docs/engineering/software](docs/engineering/software/README.md) |
+| **Embedded hardware engineering** | Watch firmware (AI Engineer) | ESP32 circuit and pin choices, sensor settings, the 10 Hz scheduler and motion windows, MQTT and TLS on the device, alert re-sends, firmware tests, running it in Wokwi, the open physical-build items | [docs/engineering/embedded](docs/engineering/embedded/README.md) |
+
+## Competitor analysis
+
+| Product | Type | Strengths | Weaknesses for JagSi's users |
+| --- | --- | --- | --- |
+| **Apple Watch** (fall detection) | Direct | Polished fall detection that can call emergency services and notify emergency contacts | Expensive. Needs an iPhone. Charged daily. Alerts go to phone contacts, not to a shared family dashboard with health context. |
+| **Samsung Galaxy Watch** (fall detection, SOS) | Direct | Fall detection and SOS to contacts, broad health sensors | Expensive for many families. Tied to a phone ecosystem. No shared acknowledgement between siblings. |
+| **Medical alert pendants** (for example Philips Lifeline) | Direct | One-button help, optional automatic fall detection, a staffed call centre | Mainly sold in the US and Europe, with a monthly subscription. Not built around an Indonesian family or Bahasa Indonesia. |
+| **Halodoc, Alodokter** | Indirect | Familiar Indonesian telemedicine and doctor consultations | No continuous monitoring and no fall or SOS alerts. The patient has to start the contact. |
+| **WhatsApp family groups and phone calls** | Indirect (status quo) | Free and already used by every family | Only works if the parent can reach and use a phone after a fall |
+
+**Where JagSi differs:** it works with the phones the family already has, is in Bahasa Indonesia, has one shared alert with a single *Saya tangani*, offers WhatsApp to the family caregiver and 119 in one tap, and puts readings and confirmed checkup results in context. Its weaknesses are just as clear: there is no physical device yet, and its false-alarm rate is too high for real use ([What is real](#what-is-real)).
+
+## Lean Canvas
+
+| Block | JagSi |
+| --- | --- |
+| **Problem** | 1. Nobody knows when a parent falls at home alone, and long lies cause serious harm. 2. The parent may be unable to call for help after a fall. 3. Families get raw health numbers they cannot interpret. |
+| **Customer segments** | Working adult children in Indonesia caring for a parent aged 60+. *Early adopters:* families whose parent has fallen before or is often home alone. |
+| **Unique value proposition** | *Tahu dalam hitungan detik saat orang tua butuh bantuan* (know within seconds when your parent needs help), in Bahasa Indonesia, on the family's own phones. |
+| **Solution** | 1. Fall detection and an SOS button on the watch. 2. A full-screen shared alert with WhatsApp and 119. 3. A daily brief from live readings and confirmed checkup results. |
+| **Channels** | Posyandu lansia and puskesmas, clinics and checkup labs (MCU), family WhatsApp groups and social media, the DTETI product showcase |
+| **Revenue streams** *(hypotheses to test)* | Sale of the watch plus a monthly family subscription for alerts and history. B2B licences for elder-care homes and clinics. |
+| **Cost structure** | Hardware (ESP32, MPU6050, MAX30102, battery, case — [BOM](docs/hardware-bom.md)), Azure hosting (IoT Hub F1 → S1 when scaled, VM about $6 a month — [cost](docs/engineering/cloud/README.md#cost-on-azure-for-students)), development and clinical validation |
+| **Key metrics** | Time from fall to *Saya tangani*, false alerts per wearer per day, weekly active caregivers, families retained after 3 months |
+| **Unfair advantage** | Local fit (Bahasa Indonesia, WhatsApp, 119), a model and brief the team trained and can retrain on Indonesian data, and the evidence trail behind every claim. A hypothesis until there is user data. |
 
 ## Where it is in the code
 
@@ -159,21 +223,23 @@ bash firmware/test/check_sketch.sh
 | [`infra/azure/`](infra/azure) | IoT Hub, device certificate, Event Grid and VM scripts |
 | [`tools/`](tools) | Fake device, MQTT monitor, payload schema |
 | [`tests/`](tests) | Firmware contract and pipeline tests |
+| [`docs/engineering/`](docs/engineering) | The four detailed engineering READMEs |
 | [`docs/`](docs) | Project portal, contracts, deployment guides, validation evidence |
 
 ## Docs
 
+- Engineering: [AI](docs/engineering/ai/README.md) · [Cloud and networking](docs/engineering/cloud/README.md) · [Software](docs/engineering/software/README.md) · [Embedded hardware](docs/engineering/embedded/README.md)
 - [Project portal](https://akhnafyooga.github.io/JagSi/) · [docs/index.md](docs/index.md)
 - [MQTT contract](docs/mqtt-contract.md) · [Cloud inference](docs/cloud-inference.md) · [AI technical report](docs/ai-technical-report.md)
 - [Deployed acceptance test](docs/deployed-flow-testing.md) · [Finalization week](docs/finalization-week.md)
 - Weekly validation: [week 6](docs/week6-validation.md), [week 7](docs/week7-validation.md), [week 8](docs/week8-validation.md)
 
-## Team
+## Team and roles
 
-| Role | Name | Student ID | Workstream |
+| Name | Student ID | Module 1 role | Owns |
 | --- | --- | --- | --- |
-| **Group leader** | Rafi Busthami | 532760 | [Cloud and inference integration](https://github.com/akhnafyooga/JagSi/issues/21) |
-| Member | Akhnaf Fawzan Yogatrisna | 536720 | [Models and firmware](https://github.com/akhnafyooga/JagSi/issues/20) |
-| Member | Akmal Rafli Fauzan | 533033 | [Dashboard and acceptance](https://github.com/akhnafyooga/JagSi/issues/22) |
+| **Rafi Busthami** (leader) | 532760 | Project Manager, Cloud Engineer, UI/UX Designer | Integration lead, [cloud and inference (#21)](https://github.com/akhnafyooga/JagSi/issues/21), Figma prototype |
+| Akhnaf Fawzan Yogatrisna | 536720 | AI Engineer | [Models and firmware (#20)](https://github.com/akhnafyooga/JagSi/issues/20), the daily-brief LLM, MCU extraction |
+| Akmal Rafli Fauzan | 533033 | Software Engineer | [Dashboard and acceptance (#22)](https://github.com/akhnafyooga/JagSi/issues/22) |
 
 Built with Agile Scrum in two-week sprints.
