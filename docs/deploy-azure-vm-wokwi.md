@@ -251,4 +251,6 @@ Azure mode, and Event Grid gives up after three attempts per message.
 | Device Connected but dashboard does not change | Event Grid subscription still points at the old tunnel; repeat A3 |
 | Readings stop after about 40 minutes | F1 daily quota; see "Save the F1 quota" |
 | `/setup` pairing answers 404 | `JAGSI_HOSTED_WOKWI=1` is missing, or the Supabase pairing variables were removed |
+| `/setup` says the code does not match, IoT Hub shows the device Disconnected | Wokwi printed `Transport: public broker`: `azure_config.h` is missing from the Wokwi project or misnamed, so the code went to the public broker. Add the file and run again |
+| Wokwi build fails with `azure_method.h` (or `azure_roots.h`): No such file | the tab is empty or its name has a stray character; delete it, create it again and paste the file |
 | `/setup` says the code does not match | the code is older than 10 minutes, or Wokwi was restarted and printed a new one; type `pair` and use the newest `[PAIR]` line |
