@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import './motion.css';
 import './states.css';
+import './sos.css';
 import { SiteFooter } from '@/components/SiteFooter';
 
 import { EmergencyAlertsProvider } from '@/components/EmergencyAlertsProvider';
@@ -25,7 +26,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&amp;family=Geist:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&amp;family=Geist:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
         <link
