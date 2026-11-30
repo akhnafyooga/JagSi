@@ -3,7 +3,6 @@
 import { McuResults } from '@/components/McuResults';
 import { TopAppBar } from '@/components/TopAppBar';
 import { LiveVitals } from '@/components/LiveVitals';
-import { LiveFallStatus } from '@/components/LiveFallStatus';
 import { AlertSettingsCard } from '@/components/AlertSettingsCard';
 import { LiveAiSummary } from '@/components/LiveAiSummary';
 import { ChatAssistant } from '@/components/ChatAssistant';
@@ -23,7 +22,6 @@ export default function HomePage() {
           <div className="overview-extra">
             <McuResults />
             <ChatAssistant />
-            <LiveFallStatus />
             <AlertSettingsCard compact />
           </div>
         </aside>
