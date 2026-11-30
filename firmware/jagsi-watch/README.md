@@ -24,7 +24,8 @@ firmware/test/
 | DS18B20 read by cached address, async conversion | No OneWire bus search inside the 100 ms loop (plan section 6). |
 | Motion values clamped to +/-8 g and +/-500 deg/s | Bounds the JSON. Measured worst case is 1,394 bytes against the 1,600-byte serializer buffer and the 2,048-byte MQTT buffer. Oversized JSON is never truncated, it is not sent and a line is printed. |
 | `[HEALTH]` line every 10 s | Loop time, windows sent, gapped windows, missed samples, largest motion payload. Use it as evidence for R02. |
-| Serial Monitor commands | `scenario stable / rising_hr / falling_spo2 / rising_temperature / off`, `status`, `sos`. For the section 13 demo. |
+| Serial Monitor commands | `scenario stable / rising_hr / falling_spo2 / rising_temperature / off`, `status`, `sos`, `pair`. For the section 13 demo. |
+| Pairing code | Printed after `[MQTT] connected` as `[PAIR] Kode pemasangan: XXXXXX`, sent in the `status` message, valid 10 minutes. `pair` makes a new one. Typed on the hosted `/setup` page (docs/deploy-azure-vm-wokwi.md). |
 
 ### About the scenarios
 

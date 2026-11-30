@@ -45,7 +45,7 @@ Two backend variables are added by this change:
 
 | Variable | Meaning |
 |---|---|
-| `JAGSI_HOSTED_WOKWI=1` | The watch for this deployment is the Wokwi simulation. Keeps shared Google pairing (`/api/hosted-demo-pair`) working, which used to require `JAGSI_LOCAL_VITALS`. The backend refuses to start if both are set. |
+| `JAGSI_HOSTED_WOKWI=1` | The watch for this deployment is the Wokwi simulation. Turns on Google pairing (`/api/hosted-demo-pair`) with the code the watch shows, which used to require `JAGSI_LOCAL_VITALS`. The backend refuses to start if both are set. |
 | `watch_source` in `/api/health` | `local` (backend-generated readings), `wokwi`, or `device`. Use it to check which feed is live. |
 
 Examples of the full environment files are in
@@ -86,8 +86,9 @@ curl -s 127.0.0.1:8000/api/health | python3 -m json.tool
 Expect `"ingest": "azure"` and `"watch_source": "wokwi"`. If the service does not
 start, `sudo journalctl -u jagsi-backend -n 30` names the missing variable.
 
-The new database starts empty, so presenters redeem the shared pairing code again
-on `/setup`. Hosted MCU and pairing variables already in the file are kept.
+The new database starts empty, so presenters pair again on `/setup` (see
+"Pair an account with the watch" below). Hosted MCU and pairing variables already
+in the file are kept.
 
 ### A3. Point Event Grid at the VM
 
@@ -208,6 +209,25 @@ is unset.
 Run only one Wokwi watch at a time. Two running copies publish as the same device
 and their readings interleave.
 
+## Pair an account with the watch
+
+Like a real smartband, the watch shows its own pairing code. Once Wokwi prints
+`[MQTT] connected` it also prints, in the Serial Monitor:
+
+```
+[PAIR] Kode pemasangan: K7Q2MX (berlaku 10 menit). Masukkan di halaman Pasangkan smartband; ketik "pair" untuk kode baru.
+```
+
+On `/setup`, after Google sign-in and the wearer profile, type those six
+characters on **Pasangkan smartband**. Several Google accounts may use the same
+code while it is valid. After 10 minutes the watch prints a new code on its own;
+type `pair` in the Serial Monitor to get one sooner. The code travels in the
+status message, so it works on both routes; on route B anyone on the public
+broker could publish one, which is no weaker than the shared code it replaces.
+
+`JAGSI_HOSTED_PAIRING_SHA256` is optional now. If it is set, its shared code is
+still accepted as a fallback for rehearsals without a running watch.
+
 ## Switch back to the simulated feed
 
 ```bash
@@ -231,3 +251,4 @@ Azure mode, and Event Grid gives up after three attempts per message.
 | Device Connected but dashboard does not change | Event Grid subscription still points at the old tunnel; repeat A3 |
 | Readings stop after about 40 minutes | F1 daily quota; see "Save the F1 quota" |
 | `/setup` pairing answers 404 | `JAGSI_HOSTED_WOKWI=1` is missing, or the Supabase pairing variables were removed |
+| `/setup` says the code does not match | the code is older than 10 minutes, or Wokwi was restarted and printed a new one; type `pair` and use the newest `[PAIR]` line |
