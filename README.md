@@ -2,6 +2,14 @@
 
 **When an elderly parent falls at home alone, every minute before someone knows counts.** JagSi is a wrist wearable and a caregiver web app. The watch reads heart rate, SpO₂, body temperature and motion. It raises an alert when it detects a fall or when the wearer presses SOS, and the alert reaches the family's phone within seconds. One tap then opens WhatsApp to the family's caregiver, and a second tap calls 119.
 
+## Team and roles
+
+| Name | Student ID | Roles | Owns |
+| --- | --- | --- | --- |
+| **Rafi Busthami** (leader) | 532760 | Cloud Engineer, Backend Engineer | Azure IoT Hub, Event Grid and VM, Supabase, FastAPI backend and cloud inference ([#21](https://github.com/akhnafyooga/JagSi/issues/21)) |
+| Akhnaf Fawzan Yogatrisna | 536720 | AI Engineer, Software Engineer | Fall and trend models, the daily-brief LLM, MCU extraction ([#20](https://github.com/akhnafyooga/JagSi/issues/20)), the Next.js caregiver app |
+| Akmal Rafli Fauzan | 533033 | Embedded Hardware Engineer & Integration, QA | ESP32 watch and Wokwi, end-to-end integration, testing and acceptance ([#22](https://github.com/akhnafyooga/JagSi/issues/22)) |
+
 Built by three students for the **Information Engineering Senior Project Practicum (DTETI)**. Module 1 of the practicum requires a real, data-backed problem, a web application that uses **computer networking, cloud computing and artificial intelligence**, and a deployment on the department's Azure account. The sections below follow that module.
 
 | Module 1 item | JagSi |
@@ -107,12 +115,12 @@ Module 1 asks whether the problem is urgent and whether a solution is feasible i
 
 Each discipline has its own detailed README. Start here, then follow the link for your area.
 
-| Discipline | Module 1 role | What the README covers | Read |
+| Discipline | Owner and role | What the README covers | Read |
 | --- | --- | --- | --- |
-| **AI implementation** | AI Engineer | Fall detection and vital-trend models (data, features, training, results, limits), the daily-brief LLM (LoRA fine-tuning, constrained decoding, grounding, safety rules), MCU OCR extraction | [docs/engineering/ai](docs/engineering/ai/README.md) |
-| **Cloud engineering and networking** | Cloud Engineer | Azure IoT Hub, Event Grid and VM, Supabase, the protocol table layer by layer, addressing, DNS and TLS, reliability, security, cost on Azure for Students, deployment runbooks and live results | [docs/engineering/cloud](docs/engineering/cloud/README.md) |
-| **Software engineering** | Software Engineer, UI/UX Designer | Why a web app, Next.js and FastAPI architecture, pages and API, the emergency screen, WhatsApp and alarm design, UI/UX rules, tests and CI, Git workflow, step-by-step demo guide | [docs/engineering/software](docs/engineering/software/README.md) |
-| **Embedded hardware engineering** | Watch firmware (AI Engineer) | ESP32 circuit and pin choices, sensor settings, the 10 Hz scheduler and motion windows, MQTT and TLS on the device, alert re-sends, firmware tests, running it in Wokwi, the open physical-build items | [docs/engineering/embedded](docs/engineering/embedded/README.md) |
+| **AI implementation** | Akhnaf · AI Engineer | Fall detection and vital-trend models (data, features, training, results, limits), the daily-brief LLM (LoRA fine-tuning, constrained decoding, grounding, safety rules), MCU OCR extraction | [docs/engineering/ai](docs/engineering/ai/README.md) |
+| **Cloud engineering and networking** | Rafi · Cloud Engineer, Backend Engineer | Azure IoT Hub, Event Grid and VM, Supabase, the protocol table layer by layer, addressing, DNS and TLS, reliability, security, cost on Azure for Students, deployment runbooks and live results | [docs/engineering/cloud](docs/engineering/cloud/README.md) |
+| **Software engineering** | Akhnaf · Software Engineer (frontend), Rafi · Backend Engineer | Why a web app, Next.js and FastAPI architecture, pages and API, the emergency screen, WhatsApp and alarm design, UI/UX rules, tests and CI, Git workflow, step-by-step demo guide | [docs/engineering/software](docs/engineering/software/README.md) |
+| **Embedded hardware engineering** | Akmal · Embedded Hardware Engineer & Integration, QA | ESP32 circuit and pin choices, sensor settings, the 10 Hz scheduler and motion windows, MQTT and TLS on the device, alert re-sends, firmware tests, running it in Wokwi, the open physical-build items | [docs/engineering/embedded](docs/engineering/embedded/README.md) |
 
 ## Competitor analysis
 
@@ -233,13 +241,5 @@ bash firmware/test/check_sketch.sh
 - [MQTT contract](docs/mqtt-contract.md) · [Cloud inference](docs/cloud-inference.md) · [AI technical report](docs/ai-technical-report.md)
 - [Deployed acceptance test](docs/deployed-flow-testing.md) · [Finalization week](docs/finalization-week.md)
 - Weekly validation: [week 6](docs/week6-validation.md), [week 7](docs/week7-validation.md), [week 8](docs/week8-validation.md)
-
-## Team and roles
-
-| Name | Student ID | Module 1 role | Owns |
-| --- | --- | --- | --- |
-| **Rafi Busthami** (leader) | 532760 | Project Manager, Cloud Engineer, UI/UX Designer | Integration lead, [cloud and inference (#21)](https://github.com/akhnafyooga/JagSi/issues/21), Figma prototype |
-| Akhnaf Fawzan Yogatrisna | 536720 | AI Engineer | [Models and firmware (#20)](https://github.com/akhnafyooga/JagSi/issues/20), the daily-brief LLM, MCU extraction |
-| Akmal Rafli Fauzan | 533033 | Software Engineer | [Dashboard and acceptance (#22)](https://github.com/akhnafyooga/JagSi/issues/22) |
 
 Built with Agile Scrum in two-week sprints.

@@ -1,6 +1,6 @@
 # JagSi · Embedded hardware engineering
 
-[← Back to the main README](../../../README.md) · Module 1 criterion: **Product implements computer networking (20%)**, device side · Owner: **Akhnaf** (firmware and models)
+[← Back to the main README](../../../README.md) · Module 1 criterion: **Product implements computer networking (20%)**, device side · Owner: **Akmal**, Embedded Hardware Engineer & Integration, QA
 
 The JagSi watch is an ESP32 running Arduino C++. It reads motion at 10 Hz, body temperature every second and heart rate and SpO₂ continuously. It publishes telemetry every 2 s and a 3 s motion window every second, raises SOS and fall alerts, and re-sends each alert until a caregiver acknowledges it. The firmware runs in [Wokwi](https://wokwi.com/projects/481394034315887617) today, and the same sketch is written for the physical build.
 

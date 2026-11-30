@@ -1,6 +1,6 @@
 # JagSi · Software engineering
 
-[← Back to the main README](../../../README.md) · Module 1: **Web application**, **well-documented development process (20%)**, **product demo runs smoothly (5%)** · Roles: **Software Engineer (Akmal)**, **UI/UX Designer (Rafi)**
+[← Back to the main README](../../../README.md) · Module 1: **Web application**, **well-documented development process (20%)**, **product demo runs smoothly (5%)** · Owners: **Akhnaf**, Software Engineer (frontend) · **Rafi**, Backend Engineer · **Akmal**, QA (tests and acceptance)
 
 JagSi's software has two parts. The first is a **Next.js web app** for the caregiver, mobile first and in Bahasa Indonesia. The second is a **FastAPI backend** that ingests watch data, stores it, runs the models and pushes alerts.
 
