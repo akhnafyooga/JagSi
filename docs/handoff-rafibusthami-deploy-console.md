@@ -2,6 +2,20 @@
 
 **Owner:** RafiBusthami (deployment). **Review:** Akhnaf for the backend gate, Akmal for the console-to-screen walkthrough. **Scope:** deployment configuration only. No application code change is required to make the console work.
 
+> **Status 30 November 2026.** The VM now runs `8368c76` in Wokwi mode (route A of
+> [`deploy-azure-vm-wokwi.md`](deploy-azure-vm-wokwi.md)): readings come from the
+> Wokwi watch through IoT Hub, and `JAGSI_LOCAL_VITALS` is removed. Two things in
+> this handoff no longer apply in that mode:
+>
+> - **The console is off.** `require_demo_console` needs `JAGSI_LOCAL_VITALS`, so
+>   `/demo-console` is 404 even through the tunnel. Drive the demo from Wokwi
+>   instead, or restore `/etc/jagsi/backend.env.simulated` to use the console.
+> - **Pairing uses the code the watch shows** (PR #49), not the shared code from
+>   task 6. `JAGSI_HOSTED_PAIRING_SHA256` is optional and still accepted as a
+>   fallback. B4 and task 6 describe the old flow.
+>
+> Results: [`evidence/azure-vm-wokwi-2026-11-30.md`](evidence/azure-vm-wokwi-2026-11-30.md).
+
 Verified against `origin/development` `c009c73` on 29 November 2026. The deployed VM ran `db61c26` when this was written; tasks 1 to 8 were applied on 29 November 2026 and the VM now runs `c009c73` (results in section 7).
 
 ## 1. What is already verified in the code
@@ -159,11 +173,11 @@ Project the Azure site at `/beranda`. Keep the tunnel window on a second screen.
 | **Simulasikan SOS** | Overlay reads **Simulasi SOS untuk {nama pemakai}**. It shows the newest unacknowledged alert and a count of the rest; acknowledge one at a time |
 | **Buat kode smartband** | Do not press it. Use the digest from task 6 (B4) |
 
-Hosted journey: `/setup` → Google → caregiver name → wearer name, which is the name the overlay later uses → shared code → `/mcu` upload → **Perbarui ringkasan** on `/beranda`.
+Hosted journey: `/setup` → Google → caregiver name → wearer name, which is the name the overlay later uses → shared code (Wokwi mode: the 6-character code from the watch's `[PAIR]` line) → `/mcu` upload → **Perbarui ringkasan** on `/beranda`.
 
 ## 5. Limits to state on stage
 
-- Hosted pairing is a pre-provisioned digest, not a per-device handshake. The console cannot issue it.
+- Hosted pairing is a pre-provisioned digest, not a per-device handshake. The console cannot issue it. In Wokwi mode the watch issues a 10-minute code instead (PR #49); any signed-in account may still redeem it.
 - Telemetry has no per-account authorization. Use fictional data only. Result D09 in `docs/deployed-flow-testing.md` is expected to fail.
 - The console is reached through a tunnel. It is not a hosted page and must stay unreachable at the public hostname.
 - The gate in `require_demo_console` has no automated test. A future edit can break it silently.
@@ -185,6 +199,7 @@ Remove `JAGSI_DEMO_CONSOLE=1` from `/etc/jagsi/backend.env` and restart `jagsi-b
 | R7 | Console reachable at 8013, 404 publicly | Pass | 200 at `http://127.0.0.1:8013/demo-console` through the tunnel; 404 at the public hostname, also with a spoofed `Host: localhost:8013` | `curl`, 29 Nov 2026 |
 | R8 | Fall and SOS reach the deployed dashboard | Pass (fall), SOS not run | `{"status":"fall"}`; `/api/alerts` lists `fall_detected`, source `presentation_simulation`, 04:15:44Z. Without `Origin` the action returns 403. Overlay and acknowledgement still to be checked in the browser | Task 8 `curl` through the tunnel |
 | R9 | Pause turns the badge stale, resume clears it | Pass (API) | Paused: latest timestamp stayed at 04:15:45Z for 12 s. Stable: fresh again at 04:16:03Z. The badge itself still needs a browser check | `telemetry/latest` before and after |
+| R10 | Wokwi mode, watch pairing code (30 Nov) | Pass | VM on `8368c76`, `ingest: azure`, `watch_source: wokwi`; the code from the Wokwi `[PAIR]` line paired an account on `/setup`; console 404 in this mode | [`evidence/azure-vm-wokwi-2026-11-30.md`](evidence/azure-vm-wokwi-2026-11-30.md) |
 
 ## 8. Separate code work, not deployment
 
