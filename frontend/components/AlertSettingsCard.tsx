@@ -40,7 +40,7 @@ export function AlertSettingsCard({ compact = false }: { compact?: boolean }) {
           <strong className="block text-sm">Aktifkan alarm darurat</strong>
           Supaya HP berbunyi saat Ibu jatuh atau menekan SOS.
         </span>
-        <Icon name="chevron_right" className="text-[20px] text-amber-700" />
+        <Icon name="chevron_right" className="text-[20px] text-current" />
       </button>
     );
   }

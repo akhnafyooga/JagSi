@@ -34,7 +34,7 @@ body {
 .ungu-stack,.ungu-panel { display: grid; align-content: start; gap: 18px; }
 .ungu-panel { border-radius: var(--jagsi-panel-radius); border: 1px solid #e4dbf0; background: white; padding: var(--jagsi-panel-padding); color: #1c1326; }
 .ungu-panel h2 { font: 600 1.45rem/1.14 'Bricolage Grotesque', sans-serif; }
-.ungu-panel small,.ungu-heart h2,.ungu-heart small,.ungu-heart figcaption { font: 500 .75rem/1.4 monospace; }
+.ungu-panel small,.ungu-heart h2,.ungu-heart small,.ungu-heart figcaption { font: 600 .8125rem/1.4 Geist, sans-serif; letter-spacing: .005em; }
 .ungu-summary { background: #e7dcff; border-color: transparent; }
 .ungu-action,.ungu-alarm { border-radius: var(--jagsi-control-radius); min-height: 46px; font-weight: 600; }
 .ungu-action { justify-self: start; display: inline-flex; align-items: center; padding: 10px 18px; text-align: left; border: 1px solid #cdbfe0; font-size: .875rem; }
@@ -183,7 +183,7 @@ body {
 .landing-container {width:min(100% - 40px,1200px);margin-inline:auto}
 .landing-night {background:#211337;color:#f4eeff}
 .landing-header {display:flex;justify-content:space-between;align-items:center;padding-block:26px}
-.landing-header span {font:500 .69rem monospace;letter-spacing:.04em}
+.landing-header span {font:600 .8125rem Geist,sans-serif}
 .landing-hero {
   display:grid;
   gap:clamp(20px,3.5vw,48px);
