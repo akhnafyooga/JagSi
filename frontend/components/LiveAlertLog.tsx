@@ -49,7 +49,7 @@ export function LiveAlertLog() {
         <p className="text-[11px] text-on-surface-variant">
           Backend belum terhubung. Daftar di bawah adalah contoh, bukan peringatan dari perangkat.
         </p>
-        <div className="space-y-2">
+        <div className="alert-log-list space-y-2" tabIndex={0} aria-label="Daftar peringatan">
           {mockAlerts.map((a) => (
             <Row key={a.id} icon={a.icon} tone={a.tone} title={a.title} description={a.description} time={a.time} />
           ))}
@@ -75,7 +75,7 @@ export function LiveAlertLog() {
           Belum ada peringatan dari perangkat.
         </p>
       ) : (
-        <div className="space-y-2">
+        <div className="alert-log-list space-y-2" tabIndex={0} aria-label="Daftar peringatan">
           {rows.map((alert) => {
             const item = toAlertItem(alert);
             const open = alert.status === 'unresolved';

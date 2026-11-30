@@ -16,14 +16,14 @@ export default function HomePage() {
       <TopAppBar title="Ringkasan hari ini" subtitle={wearerName ?? elder.name} wide />
 
       <div className="ungu-dashboard desktop-overview motion-panel">
-        <div className="min-w-0"><LiveVitals /></div>
+        <div className="overview-main">
+          <div className="min-w-0"><LiveVitals /></div>
+          <McuResults />
+        </div>
         <aside className="ungu-stack overview-aside">
           <LiveAiSummary />
-          <div className="overview-extra">
-            <McuResults />
-            <ChatAssistant />
-            <AlertSettingsCard compact />
-          </div>
+          <ChatAssistant />
+          <AlertSettingsCard compact />
         </aside>
       </div>
     </>

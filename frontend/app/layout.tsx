@@ -4,6 +4,7 @@ import './motion.css';
 import './states.css';
 import './sos.css';
 import './brand.css';
+import './desktop.css';
 import { SiteFooter } from '@/components/SiteFooter';
 
 import { EmergencyAlertsProvider } from '@/components/EmergencyAlertsProvider';
