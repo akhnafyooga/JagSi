@@ -85,7 +85,10 @@ def test_history_shape_and_limit_clamp():
         "spo2",
         "body_temperature",
         "accel_peak_g",
+        "simulated",
     }
+    # The dashboard labels simulated readings, so the flag must be a real bool.
+    assert isinstance(body["points"][0]["simulated"], bool)
 
 
 def test_alerts_expose_vitals_as_json_not_a_string():
