@@ -1,6 +1,6 @@
 # JagSi · AI implementation
 
-[← Back to the main README](../../../README.md) · Module 1 criterion: **Product implements artificial intelligence (20%)** · Role: **AI Engineer (Akhnaf)**
+[← Back to the main README](../../../README.md) · Module 1 criterion: **Product implements artificial intelligence (20%)** · Owner: **Akhnaf**, AI Engineer
 
 JagSi uses four AI components. Two are machine-learning classifiers trained by the team, one is a small language model fine-tuned by the team, and one is an OCR pipeline built on an existing model. Each component has a rule-based fallback, so the caregiver app keeps working when a model is unavailable or unsure.
 
