@@ -37,23 +37,27 @@ export function VitalCard({ vital, pending = false, pendingLabel = 'Tertunda' }:
         <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', iconTint[state])}>
           <Icon name={vital.icon} className="text-[20px]" />
         </div>
-        <span className="text-sm font-medium text-on-surface-variant">{vital.label}</span>
+        {/* Break between words, not inside them: the panel allows breaks anywhere. */}
+        <span className="min-w-0 text-sm font-medium text-on-surface-variant [overflow-wrap:break-word]">{vital.label}</span>
+      </div>
+      {/* Numbers never break; the badge wraps under them when the card is narrow. */}
+      <div className="flex flex-wrap items-baseline gap-x-1 gap-y-1 [overflow-wrap:normal]">
+        {pending || vital.value === null ? (
+          <span className="jagsi-display vital-value-none text-3xl font-semibold" aria-label="Tidak ada sinyal">–</span>
+        ) : (
+          <span className="jagsi-display whitespace-nowrap text-3xl font-semibold tracking-tight text-on-surface">{vital.value}</span>
+        )}
+        <span className="text-sm font-medium text-on-surface-variant">{vital.unit}</span>
+        {/* In the value row, not the header: next to a long label in a narrow
+            card the badge was squeezed into one letter per line. */}
         {vital.simulated && !pending ? (
           <span
             title="Nilai berasal dari simulasi Wokwi, bukan sensor sebenarnya"
-            className="ml-auto rounded border border-on-surface-variant/30 px-1 text-[9px] font-semibold uppercase tracking-wider text-on-surface-variant"
+            className="ml-auto shrink-0 self-center whitespace-nowrap rounded border border-on-surface-variant/30 px-1 text-[9px] font-semibold uppercase tracking-wider text-on-surface-variant"
           >
             Sim
           </span>
         ) : null}
-      </div>
-      <div className="flex items-baseline gap-1">
-        {pending || vital.value === null ? (
-          <span className="jagsi-display vital-value-none text-3xl font-semibold" aria-label="Tidak ada sinyal">–</span>
-        ) : (
-          <span className="jagsi-display text-3xl font-semibold tracking-tight text-on-surface">{vital.value}</span>
-        )}
-        <span className="text-sm font-medium text-on-surface-variant">{vital.unit}</span>
       </div>
       <p className="text-[11px] text-on-surface-variant/80">{vital.note}</p>
       <div className="state-band" data-vital-highlight key={state}>
