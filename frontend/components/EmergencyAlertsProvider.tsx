@@ -137,6 +137,7 @@ export function EmergencyAlertsProvider({ children, elderName, alarm, createSock
           alert={current}
           others={alerts.open.length - 1}
           elderName={displayName}
+          contact={{ name: profile.emergencyName, phone: profile.emergencyPhone }}
           pending={alerts.pending.includes(current.alert_id)}
           ringing={ringing}
           failure={alerts.acknowledgementFailed === current.alert_id}
