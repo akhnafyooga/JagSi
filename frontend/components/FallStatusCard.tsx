@@ -1,4 +1,5 @@
 import { Icon } from './Icon';
+import { CardScene } from './PageScene';
 
 export type FallTone = 'normal' | 'critical' | 'unknown';
 
@@ -25,6 +26,7 @@ export function FallStatusCard({ status, label, note, tone = 'normal', emergency
       <h2 className={tone === 'critical' ? 'text-error' : ''}>{status}</h2>
       <p>{note}</p>
       <a className="ungu-action" href={emergency ? '#log-kejadian' : '/darurat'}>{emergency ? 'Lihat log kejadian' : 'Lihat peringatan'}</a>
+      {emergency ? <CardScene name="darurat" /> : null}
       <div className="state-band">
         <span className="state-band-word"><Icon name={band.glyph} filled={band.state !== 'pending'} />{band.word}</span>
         <span className="state-band-meta">Gerak dan jatuh</span>

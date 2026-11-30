@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Icon } from '@/components/Icon';
+import { CardScene } from '@/components/PageScene';
 import { TopAppBar } from '@/components/TopAppBar';
 import { DEVICE_ID, fetchAlerts, fetchHistory, toAlertItem, type ApiAlert, type HistoryPoint } from '@/lib/api';
 
@@ -129,6 +130,7 @@ export default function RiwayatPage() {
             {visible.length > 0 ? `${day.format(start) === day.format(end) ? day.format(start) + ' · ' + shortClock.format(start) + '-' + shortClock.format(end) : date.format(start) + ' sampai ' + date.format(end)} · ${visible.length} bacaan${simulated ? ' · Simulasi' : ''}`
               : loading ? 'Memuat pembacaan…' : failed ? 'Riwayat tidak tersedia.' : 'Belum ada pembacaan.'}
           </p>
+          <CardScene name="riwayat" />
         </section>
 
         {selected && <>

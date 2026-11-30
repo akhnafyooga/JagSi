@@ -1,0 +1,59 @@
+/* ---------- Scenes inside cards ----------
+ * The card's own edge masks the drawing: it sits flush right, cut by the
+ * card's rounded corner and bottom. On phones only the right part shows, so
+ * the card's text keeps the left 60%. */
+.card-scene {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 40%;
+  overflow: hidden;
+  border-radius: 0 var(--jagsi-panel-radius) var(--jagsi-panel-radius) 0;
+  pointer-events: none;
+}
+.card-scene svg { position: absolute; right: 0; bottom: 0; height: 100%; width: auto; aspect-ratio: 360 / 150; margin: 0; max-width: none; }
+@media (max-width: 767px) {
+  .history-range:has(.card-scene) { position: relative; }
+  .history-range:has(.card-scene) > :not(.card-scene) { position: relative; z-index: 1; margin-right: calc(40% + 8px); }
+  .ungu-heart:has(.card-scene) { position: relative; }
+  .ungu-heart .card-scene { bottom: 50px; border-radius: 0 var(--jagsi-panel-radius) 0 0; }
+  .ungu-heart:has(.card-scene) > :is(h2, p, a) { max-width: 60%; position: relative; z-index: 1; }
+}
+@media (min-width: 768px) {
+  .card-scene {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(44%, 380px);
+    overflow: hidden;
+    border-radius: 0 var(--jagsi-panel-radius) var(--jagsi-panel-radius) 0;
+    pointer-events: none;
+  }
+  .card-scene svg { position: static; display: block; width: 100%; height: 100%; aspect-ratio: auto; }
+  .history-range:has(.card-scene) > :not(.card-scene) { position: relative; z-index: 1; margin-right: calc(min(44%, 380px) + 12px); }
+  .ungu-heart:has(.card-scene) { position: relative; }
+  .ungu-heart .card-scene { bottom: 50px; border-radius: 0 var(--jagsi-panel-radius) 0 0; }
+  .ungu-heart:has(.card-scene) > :is(h2, p, a) { max-width: calc(100% - min(44%, 380px)); position: relative; z-index: 1; }
+}
+.card-scene .scene-nod { transform-box: fill-box; transform-origin: 50% 90%; animation: scene-nod 5.6s ease-in-out infinite; }
+.card-scene .scene-tilt { transform-box: fill-box; transform-origin: 20% 80%; animation: scene-tilt 5.6s ease-in-out infinite; }
+.card-scene .scene-ring { transform-box: fill-box; transform-origin: 30% 80%; animation: scene-ring 1.6s ease-in-out infinite; }
+.card-scene .scene-trace { stroke-dasharray: 1; animation: scene-draw 4.2s ease-in-out infinite; }
+.card-scene .scene-flow { animation: scene-flow 1.2s linear infinite; }
+.card-scene .scene-bar { transform-box: fill-box; transform-origin: bottom; animation: scene-bar 3s ease-in-out infinite; }
+.card-scene .scene-ping { animation: scene-ping 2s ease-in-out infinite; }
+.card-scene .scene-ripple { transform-box: fill-box; transform-origin: center; animation: scene-ripple 1.4s ease-out infinite; }
+.card-scene .scene-arc { animation: scene-arc 1.6s ease-in-out infinite; }
+@keyframes scene-nod { 0%, 20%, 42%, 100% { rotate: 0deg; } 29% { rotate: 5deg; translate: 0 1px; } }
+@keyframes scene-tilt { 0%, 12%, 43%, 100% { rotate: 0deg; } 25%, 31% { rotate: -7deg; translate: 0 -2px; } }
+@keyframes scene-ring { 0%, 50%, 100% { rotate: 0deg; } 10%, 30% { rotate: -6deg; } 20%, 40% { rotate: 6deg; } }
+@keyframes scene-draw { 0% { stroke-dashoffset: 1; } 55%, 80% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+@keyframes scene-flow { to { stroke-dashoffset: -20; } }
+@keyframes scene-bar { 0%, 100% { scale: 1 .5; } 50% { scale: 1 1.1; } }
+@keyframes scene-ping { 0%, 100% { opacity: .45; r: 5; } 50% { opacity: 1; r: 7; } }
+@keyframes scene-ripple { from { scale: .6; opacity: .9; } to { scale: 2.6; opacity: 0; } }
+@keyframes scene-arc { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .card-scene * { animation: none !important; } }
