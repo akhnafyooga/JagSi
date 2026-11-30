@@ -6,7 +6,7 @@ Built by three students for the **Information Engineering Senior Project Practic
 
 | Module 1 item | JagSi |
 | --- | --- |
-| Group | **JagSi** · leader **Rafi Busthami** ([roles](#team-and-roles)) |
+| Group | **JagSi** -> ([roles](#team-and-roles)) |
 | Product name and type | **JagSi (Jaga Lansia)**, a responsive **web application** for caregivers plus a wrist wearable ([why a web app](docs/engineering/software/README.md#why-a-web-application)) |
 | Problem, with data | [The problem](#the-problem) |
 | Solution and feature design | [The three pillars](#the-three-pillars) · [How it works](#how-it-works) |
