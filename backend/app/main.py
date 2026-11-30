@@ -659,12 +659,14 @@ async def demo_pair(request: Request):
     return {"device_id": settings.device_id, "simulated": True}
 
 class HostedPairingInput(BaseModel):
-    code: str = Field(min_length=20, max_length=32)
+    # 6 characters from the watch, or the 20-32 character shared fallback code.
+    code: str = Field(min_length=6, max_length=32)
 
 
 @app.post("/api/hosted-demo-pair")
 async def hosted_demo_pair(body: HostedPairingInput, request: Request):
     from .hosted_pairing import redeem
 
-    await redeem(body.code, request.headers.get("authorization", ""), store.path)
+    await redeem(body.code, request.headers.get("authorization", ""), store.path,
+                 device_id=settings.device_id)
     return {"device_id": settings.device_id, "simulated": True}
