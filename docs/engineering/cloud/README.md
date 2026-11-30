@@ -1,6 +1,6 @@
 # JagSi · Cloud engineering and computer networking
 
-[← Back to the main README](../../../README.md) · Module 1 criteria: **Product implements cloud computing (20%)** and **Product implements computer networking (20%)** · Role: **Cloud Engineer (Rafi)**
+[← Back to the main README](../../../README.md) · Module 1 criteria: **Product implements cloud computing (20%)** and **Product implements computer networking (20%)** · Owner: **Rafi**, Cloud Engineer and Backend Engineer
 
 JagSi is deployed on the department's Azure account, as Module 1 requires. A Wokwi-simulated ESP32 sends data to Azure IoT Hub over MQTT with TLS. Event Grid pushes each message to a FastAPI backend on an Azure virtual machine, and the backend serves the caregiver web app on the same HTTPS origin. Supabase provides Google sign-in and cloud history.
 
