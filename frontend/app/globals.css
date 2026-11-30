@@ -304,7 +304,7 @@ body {
 }
 
 .ungu-page-heading h1 { font-size: clamp(42px, 6vw, 86px); }
-.ungu-page-heading > p {
+.ungu-page-heading > p, .ungu-page-heading > div > p {
   font-size: .8125rem;
   font-weight: 600;
   color: #5a4c69;

@@ -1,4 +1,3 @@
-import { cn } from '@/lib/utils';
 import { Icon } from './Icon';
 
 export type FallTone = 'normal' | 'critical' | 'unknown';
@@ -12,41 +11,24 @@ interface FallStatusCardProps {
   emergency?: boolean;
 }
 
-const TONES: Record<FallTone, { chip: string; chipText: string; status: string; icon: string; glyph: string; iconBox: string }> = {
-  normal: {
-    chip: 'border-emerald-200/50 bg-emerald-50 text-emerald-700',
-    chipText: '• Normal',
-    status: 'text-emerald-800',
-    icon: 'text-emerald-600',
-    glyph: 'shield',
-    iconBox: 'bg-teal-50 text-teal-700',
-  },
-  critical: {
-    chip: 'border-error/30 bg-error/10 text-error',
-    chipText: '• Darurat',
-    status: 'text-error',
-    icon: 'text-error',
-    glyph: 'emergency',
-    iconBox: 'bg-error/10 text-error',
-  },
-  unknown: {
-    chip: 'border-surface-container-highest bg-surface-container-high text-on-surface-variant',
-    chipText: '• Tidak diketahui',
-    status: 'text-on-surface-variant',
-    icon: 'text-on-surface-variant',
-    glyph: 'help',
-    iconBox: 'bg-surface-container-high text-on-surface-variant',
-  },
+const BAND: Record<FallTone, { state: 'normal' | 'critical' | 'pending'; word: string; glyph: string }> = {
+  normal: { state: 'normal', word: 'Terpantau', glyph: 'shield' },
+  critical: { state: 'critical', word: 'Darurat', glyph: 'emergency' },
+  unknown: { state: 'pending', word: 'Belum diketahui', glyph: 'help' },
 };
 
+/** Movement and fall state, with the state joined to the bottom of the card. */
 export function FallStatusCard({ status, label, note, tone = 'normal', emergency = false }: FallStatusCardProps) {
-  const t = TONES[tone];
+  const band = BAND[tone];
   return (
-    <article className={emergency ? "ungu-heart ungu-stack" : "ungu-panel"}>
+    <article className={emergency ? 'ungu-heart ungu-stack' : 'ungu-panel'} data-state={band.state} aria-label={label}>
       <h2 className={tone === 'critical' ? 'text-error' : ''}>{status}</h2>
-      <small>{label} · {t.chipText}</small>
       <p>{note}</p>
-      <a className="ungu-action" href={emergency ? "#log-kejadian" : "/darurat"}>{emergency ? "Lihat log kejadian" : "Lihat peringatan"}</a>
+      <a className="ungu-action" href={emergency ? '#log-kejadian' : '/darurat'}>{emergency ? 'Lihat log kejadian' : 'Lihat peringatan'}</a>
+      <div className="state-band">
+        <span className="state-band-word"><Icon name={band.glyph} filled={band.state !== 'pending'} />{band.word}</span>
+        <span className="state-band-meta">Gerak dan jatuh</span>
+      </div>
     </article>
   );
 }

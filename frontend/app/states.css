@@ -1,0 +1,196 @@
+/*
+ * Live reading states: attached state blocks, the watch status row, the
+ * watch-off popup and the navbar logo link state. Colours come from the Ungu
+ * guideline (Figma "00 · Pedoman antarmuka · Ungu").
+ */
+
+:root {
+  /* JagSi identity: ungu tua (night), ungu muda (lilac), oranye (the watch strap). */
+  --jagsi-ungu-tua: #21123a;
+  --jagsi-ungu: #6a3de8;
+  --jagsi-ungu-muda: #e6dcfd;
+  --jagsi-oranye: #f56e36;
+  --jagsi-oranye-muda: #ffe4d6;
+  --jagsi-oranye-ink: #7a2a08;
+  --state-ok: var(--jagsi-ungu);
+  --state-alert: #c42f45; /* only the full-screen SOS */
+  --state-wait-soft: #fff1e8;
+}
+
+/* ---------- 2. Attached state block ---------- */
+
+/* The block is part of the panel: it runs edge to edge along the bottom. */
+.state-band {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 48px;
+  margin: 4px calc(-1 * var(--jagsi-panel-padding)) calc(-1 * var(--jagsi-panel-padding));
+  padding: 10px var(--jagsi-panel-padding);
+  border-radius: 0 0 calc(var(--jagsi-panel-radius) - 1px) calc(var(--jagsi-panel-radius) - 1px);
+  border-top: 2px solid var(--band-edge);
+  background: var(--band-bg);
+  color: var(--band-ink);
+}
+.state-band-word {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 8px;
+  font: 700 .9375rem/1.1 'Bricolage Grotesque', Geist, sans-serif;
+  letter-spacing: .01em;
+}
+.state-band-word .material-symbols-outlined { font-size: 20px; }
+.state-band-meta { font: 600 .8125rem/1.3 Geist, sans-serif; font-variant-numeric: tabular-nums; opacity: .85; text-align: end; }
+
+/* Normal = ungu muda, Perhatian = oranye, Kritis = ungu tua, Tertunda = abu-ungu bergaris. */
+[data-state=normal] { --band-bg: var(--jagsi-ungu-muda); --band-ink: #35197d; --band-edge: var(--jagsi-ungu); }
+[data-state=warning] { --band-bg: var(--jagsi-oranye-muda); --band-ink: var(--jagsi-oranye-ink); --band-edge: var(--jagsi-oranye); }
+[data-state=critical] { --band-bg: var(--jagsi-ungu-tua); --band-ink: #ffffff; --band-edge: var(--jagsi-oranye); }
+[data-state=pending] {
+  --band-bg: repeating-linear-gradient(135deg, #efe9f7 0 8px, #e6dcf3 8px 16px);
+  --band-ink: #3e2e57;
+  --band-edge: #6b5a86;
+}
+[data-state=critical] .state-band-word .material-symbols-outlined,
+.state-banner-block[data-state=critical] .material-symbols-outlined { color: var(--jagsi-oranye); }
+
+/* The panel's own edge picks up the state, so block and panel read as one piece. */
+.ungu-panel[data-state=normal] { border-color: #d7c8fb; }
+.ungu-panel[data-state=warning] { border-color: #f8c3a6; }
+.ungu-panel[data-state=critical] { border-color: var(--jagsi-ungu-tua); }
+.ungu-panel[data-state=pending] { border-color: #d6c8e8; }
+.ungu-heart .state-band { border-radius: 0 0 var(--jagsi-panel-radius) var(--jagsi-panel-radius); }
+.ungu-heart[data-state=normal] { --band-bg: #3a2470; --band-ink: #ece3ff; --band-edge: #bc9eff; }
+.ungu-heart[data-state=warning] { --band-bg: #4f2a14; --band-ink: #ffd9c4; --band-edge: var(--jagsi-oranye); }
+.ungu-heart[data-state=critical] { --band-bg: var(--jagsi-oranye); --band-ink: var(--jagsi-ungu-tua); --band-edge: #ffb38f; }
+.ungu-heart[data-state=pending] { --band-bg: repeating-linear-gradient(135deg, #2d1d47 0 8px, #34234f 8px 16px); --band-ink: #e4d6fa; --band-edge: #8f7ab0; }
+.ungu-heart[data-state=critical] .state-band-word .material-symbols-outlined { color: var(--jagsi-ungu-tua); }
+
+.vital-value-none { color: #9a8cad; letter-spacing: 0; }
+
+/* Status banner: a coloured state block joined to the message. */
+.state-banner {
+  display: grid;
+  grid-template-columns: minmax(104px, auto) minmax(0, 1fr);
+  margin-block: 24px;
+  overflow: hidden;
+  border: 1px solid #e4dbf0;
+  border-radius: var(--jagsi-panel-radius);
+  background: #fff;
+}
+.state-banner[data-state=normal] { border-color: #d7c8fb; }
+.state-banner[data-state=warning] { border-color: #f8c3a6; }
+.state-banner[data-state=critical] { border-color: var(--jagsi-ungu-tua); }
+.state-banner[data-state=pending] { border-color: #d6c8e8; }
+.state-banner-block {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 6px;
+  padding: 16px 18px;
+  background: var(--band-bg);
+  color: var(--band-ink);
+  border-inline-end: 2px solid var(--band-edge);
+}
+.state-banner-block .material-symbols-outlined { font-size: 22px; }
+.state-banner-block strong { font: 700 .9375rem/1.1 'Bricolage Grotesque', Geist, sans-serif; text-transform: uppercase; letter-spacing: .04em; }
+.state-banner-copy { display: grid; align-content: center; gap: 4px; padding: 16px 18px; }
+.state-banner-copy h2 { font: 600 1rem/1.25 'Bricolage Grotesque', Geist, sans-serif; color: #211337; }
+.state-banner-copy p { font-size: .8125rem; line-height: 1.45; color: #5a4c69; }
+
+/* ---------- 6. Watch status row ---------- */
+
+.watch-status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 12px 16px 12px 12px;
+  border: 1px solid #e4dbf0;
+  border-radius: var(--jagsi-panel-radius);
+  background: #fff;
+}
+.watch-status strong { font: 700 1.0625rem/1.2 'Bricolage Grotesque', Geist, sans-serif; color: #211337; }
+.watch-glyph { flex: 0 0 auto; width: 40px; height: 56px; }
+.watch-glyph .strap { fill: #f56e36; transition: fill 240ms ease; }
+.watch-glyph .face { fill: #211337; }
+.watch-glyph .screen { fill: none; stroke: #bc9eff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.watch-glyph[data-live=true] .screen { stroke-dasharray: 44; animation: watch-trace 2.2s linear infinite; }
+.watch-glyph[data-live=false] .strap { fill: #d9cfe6; }
+.watch-glyph[data-live=false] .wait-dot { fill: #8f7ab0; animation: wait-dot 1.6s ease-in-out infinite; }
+.watch-glyph[data-live=false] { transform-origin: 50% 85%; animation: watch-rock 3.2s ease-in-out infinite; }
+.watch-glyph[data-live=true] { animation: watch-beat 2.2s ease-in-out infinite; }
+@keyframes wait-dot { 0%, 60%, 100% { fill: #5b4a7a; } 20% { fill: #e4d8f7; } }
+@keyframes watch-rock { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
+@keyframes watch-beat { 0%, 30%, 100% { scale: 1; } 12% { scale: 1.06; } }
+@keyframes watch-trace { from { stroke-dashoffset: 88; } to { stroke-dashoffset: 0; } }
+
+/* Flat line in the heart panel while there is no signal. */
+.no-signal-trace { display: grid; gap: 8px; margin: 24px 0 12px; }
+.no-signal-trace svg { width: 100%; height: 120px; margin: 0; }
+.no-signal-trace path { fill: none; stroke: #8f7ab0; stroke-width: 2; stroke-dasharray: 3 7; stroke-linecap: round; }
+
+/* ---------- 1. Watch removed overlay ---------- */
+
+.watch-off {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 16px;
+  background: rgb(8 4 16 / 92%);
+  animation: watch-off-in 320ms var(--jagsi-snap) both;
+}
+.watch-off-card {
+  width: min(100%, 560px);
+  overflow: hidden;
+  border-radius: 20px;
+  background: #211337;
+  color: #f4eeff;
+  outline: 1px solid #3b2a58;
+}
+.watch-off-art { display: block; width: 100%; height: auto; aspect-ratio: 600 / 330; }
+.watch-off-body { display: grid; gap: 12px; padding: clamp(20px, 5vw, 32px); }
+.watch-off-body h2 { font: 700 clamp(28px, 6vw, 40px)/1.05 'Bricolage Grotesque', sans-serif; letter-spacing: -.035em; text-wrap: balance; }
+.watch-off-body p { color: #d8c7f5; line-height: 1.55; font-size: .9375rem; }
+.watch-off-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 4px; }
+.watch-off-actions button { min-height: 46px; padding: 10px 20px; border-radius: var(--jagsi-control-radius); background: #6a3de8; color: #fff; font-weight: 600; }
+.watch-off-actions button:hover { background: #5a2fd6; }
+.watch-off-actions button:focus-visible { outline: 2px solid #e7d5ff; outline-offset: 3px; }
+.watch-off-art .signal-arc { fill: none; stroke: #bc9eff; stroke-width: 5; stroke-linecap: round; opacity: .15; animation: signal-fade 2.4s ease-in-out infinite; }
+.watch-off-art .tea-steam { fill: none; stroke: #cdb8e4; stroke-width: 4; stroke-linecap: round; animation: steam-rise 3s ease-in-out infinite; }
+.watch-off-art .elder-head { transform-origin: 205px 262px; animation: elder-breathe 4.8s ease-in-out infinite; }
+@keyframes signal-fade { 0%, 100% { opacity: .12; } 40% { opacity: .55; } 60% { opacity: .12; } }
+@keyframes steam-rise { 0% { opacity: 0; translate: 0 6px; } 40% { opacity: .9; } 100% { opacity: 0; translate: 0 -14px; } }
+@keyframes elder-breathe { 0%, 100% { rotate: 0deg; } 50% { rotate: 3deg; } }
+@keyframes watch-off-in { from { opacity: 0; } }
+
+/* ---------- 5. Navbar logo = watch link ---------- */
+
+.brand-mark { width: 28px; height: 28px; flex: 0 0 28px; overflow: visible; }
+.brand-mark rect { fill: #6a3de8; transition: fill 240ms ease; }
+.brand-mark path { fill: none; stroke: #fffffc; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.brand-link[data-off] .brand-mark rect { fill: #4a3a66; }
+.brand-link[data-off] .brand-mark path { stroke: #e4d8f7; stroke-width: 2.4; stroke-linecap: butt; stroke-dasharray: 3 1.33; }
+.brand-link[data-phase=pulse] .brand-mark path { stroke-dasharray: 1; animation: brand-draw 900ms cubic-bezier(.2,.7,.2,1) both; }
+.brand-link[data-phase=done] .brand-mark rect { fill: #6a3de8; }
+.brand-link[data-phase=done] .brand-mark path { stroke-dasharray: 1; stroke-width: 2.6; animation: brand-draw 320ms ease-out both; }
+.brand-link[data-phase=done] > span:not(.sr-only) { animation: brand-label 240ms ease-out both; }
+@keyframes brand-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes brand-label { from { opacity: 0; translate: -4px 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .watch-off, .watch-off-art *, .brand-link *, .watch-glyph, .watch-glyph * { animation: none !important; }
+}
+
+.ungu-heart.ungu-stack .state-band { margin-top: 0; }
+.ungu-heart > h2 { margin-bottom: 0; }
+
+.ungu-heart .ungu-number .vital-value-none { font: inherit; color: #9a8cad; }
+
+.heart-sim { border: 1px solid #8f7ab0; border-radius: 4px; padding: 0 4px; font: 600 .5625rem/1.6 Geist, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #d8c7f5; }

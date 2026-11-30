@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import './motion.css';
+import './states.css';
 import { SiteFooter } from '@/components/SiteFooter';
 
 import { EmergencyAlertsProvider } from '@/components/EmergencyAlertsProvider';

@@ -2,55 +2,65 @@ import type { Vital } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Icon } from './Icon';
 
-const toneChip: Record<Vital['tone'], string> = {
-  normal: 'bg-primary-container text-on-primary-container border-transparent',
-  warning: 'bg-amber-50 text-amber-700 border-amber-200/50',
-  critical: 'bg-error/10 text-error border-error/30',
+export type ReadingState = Vital['tone'] | 'pending';
+
+const STATE_ICON: Record<ReadingState, string> = {
+  normal: 'check_circle',
+  warning: 'warning',
+  critical: 'emergency',
+  pending: 'sensors_off',
 };
 
-const toneIcon: Record<Vital['tone'], string> = {
+const iconTint: Record<ReadingState, string> = {
   normal: 'bg-primary-container text-primary',
-  warning: 'bg-amber-50 text-amber-600',
-  critical: 'bg-error/10 text-error',
+  warning: 'bg-[#ffe4d6] text-[#a8400f]',
+  critical: 'bg-[#21123a] text-[#f56e36]',
+  pending: 'bg-surface-container-high text-on-surface-variant',
 };
 
-export function VitalCard({ vital }: { vital: Vital }) {
+/**
+ * One vital reading. The state sits in a block joined to the bottom of the
+ * card, so the caregiver reads "what it is" and "is it okay" as one piece.
+ *
+ * `pending` replaces the value with a dash and the state with "Tertunda": a
+ * number that is not arriving any more must never read as "Normal".
+ */
+export function VitalCard({ vital, pending = false, pendingLabel = 'Tertunda' }: {
+  vital: Vital;
+  pending?: boolean;
+  pendingLabel?: string;
+}) {
+  const state: ReadingState = pending ? 'pending' : vital.tone;
   return (
-    <article className="ungu-panel ungu-reading min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className={cn('flex h-9 w-9 items-center justify-center rounded-xl', toneIcon[vital.tone])}>
+    <article className="ungu-panel ungu-reading min-w-0" data-state={state}>
+      <div className="flex items-center gap-2.5">
+        <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', iconTint[state])}>
           <Icon name={vital.icon} className="text-[20px]" />
         </div>
-        <span key={vital.tone} data-vital-highlight
-          className={cn(
-            'rounded-full border px-2 py-0.5 text-xs font-semibold',
-            toneChip[vital.tone],
-          )}
-        >
-          {vital.statusLabel}
-        </span>
-      </div>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-medium text-on-surface-variant">{vital.label}</span>
-          {vital.simulated ? (
-            <span
-              title="Nilai berasal dari simulasi Wokwi, bukan sensor sebenarnya"
-              className="rounded border border-on-surface-variant/30 px-1 text-[9px] font-semibold uppercase tracking-wider text-on-surface-variant"
-            >
-              Sim
-            </span>
-          ) : null}
-        </div>
-        <div className="mt-0.5 flex items-baseline gap-1">
-          <span className="jagsi-display text-3xl font-semibold tracking-tight text-on-surface">
-            {vital.value === null ? '--' : vital.value}
+        <span className="text-sm font-medium text-on-surface-variant">{vital.label}</span>
+        {vital.simulated && !pending ? (
+          <span
+            title="Nilai berasal dari simulasi Wokwi, bukan sensor sebenarnya"
+            className="ml-auto rounded border border-on-surface-variant/30 px-1 text-[9px] font-semibold uppercase tracking-wider text-on-surface-variant"
+          >
+            Sim
           </span>
-          <span className="text-sm font-medium text-on-surface-variant">{vital.unit}</span>
-        </div>
+        ) : null}
       </div>
-      <div className="border-t border-surface-container-highest pt-2 text-[11px] text-on-surface-variant/80">
-        {vital.note}
+      <div className="flex items-baseline gap-1">
+        {pending || vital.value === null ? (
+          <span className="jagsi-display vital-value-none text-3xl font-semibold" aria-label="Tidak ada sinyal">–</span>
+        ) : (
+          <span className="jagsi-display text-3xl font-semibold tracking-tight text-on-surface">{vital.value}</span>
+        )}
+        <span className="text-sm font-medium text-on-surface-variant">{vital.unit}</span>
+      </div>
+      <p className="text-[11px] text-on-surface-variant/80">{vital.note}</p>
+      <div className="state-band" data-vital-highlight key={state}>
+        <span className="state-band-word">
+          <Icon name={STATE_ICON[state]} filled={state !== 'pending'} />
+          {pending ? pendingLabel : vital.statusLabel}
+        </span>
       </div>
     </article>
   );
