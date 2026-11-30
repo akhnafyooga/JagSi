@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchDailyBrief } from './dailyBrief';
 import { formatTimestamp } from './api';
+import { profileText, useProfileData } from './profileStore';
 
 
 // Scheduled refresh windows (Jakarta): 00.00, 09.00, 15.00, 19.00.
@@ -25,6 +26,8 @@ function currentWindow(now = new Date()): string {
 }
 
 export function useAiSummary() {
+  const profile = useProfileData();
+  const wearerName = profileText(profile.data, 'wearer_name') || null;
   const [summary, setSummary] = useState<Awaited<ReturnType<typeof fetchDailyBrief>> | null>(null);
   const [loading, setLoading] = useState(true);
   const [updatedAt, setUpdatedAt] = useState<string>();
@@ -38,7 +41,7 @@ export function useAiSummary() {
     const timeout = setTimeout(() => controller.abort(), 75000);
     setLoading(true);
     try {
-      const next = await fetchDailyBrief(controller.signal);
+      const next = await fetchDailyBrief(controller.signal, wearerName);
       if (request.current === controller) {
         setSummary(next);
         setUpdatedAt(new Date().toISOString());
@@ -55,9 +58,11 @@ export function useAiSummary() {
         setLoading(false);
       }
     }
-  }, []);
+  }, [wearerName]);
 
   useEffect(() => {
+    // Wait for the profile so the first brief already uses the wearer's name.
+    if (!profile.ready) return;
     void refresh();
     // No polling: the page re-reads the brief only when the Jakarta window
     // flips (00.00/09.00/15.00/19.00) while open. Manual refresh stays on
@@ -75,7 +80,7 @@ export function useAiSummary() {
       request.current?.abort();
       request.current = null;
     };
-  }, [refresh]);
+  }, [refresh, profile.ready]);
 
   return {
     text: summary?.text ?? (failed ? 'Ringkasan harian belum tersedia.' : 'Memuat pembacaan…'),

@@ -38,6 +38,13 @@
   font: 700 1.125rem/1 Geist, sans-serif;
 }
 .sos-actions > button:first-child:disabled { opacity: .75; }
+.sos-actions > .sos-whatsapp {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 56px; border-radius: 14px; background: #1f7a4a; color: #fff;
+  border: 2px solid rgb(255 255 255 / 75%); font: 700 1rem/1.2 Geist, sans-serif;
+  text-decoration: none; text-align: center; padding-inline: 12px;
+}
+.sos-actions > .sos-whatsapp:hover { background: #18663d; }
 .sos-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sos-actions-row :is(a, button) {
   display: flex; align-items: center; justify-content: center; gap: 6px;

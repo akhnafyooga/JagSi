@@ -385,13 +385,24 @@ class ReviewedLab(BaseModel):
 
 
 class BriefInput(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     reviewed_rows: list[ReviewedLab] = Field(default_factory=list, max_length=100)
     lab_date: Optional[date] = None
+    # The wearer's name from the caregiver's profile. Without it the brief
+    # falls back to JAGSI_ELDER_NAME.
+    wearer_name: Optional[str] = Field(default=None, max_length=100)
+
+    @field_validator("wearer_name")
+    @classmethod
+    def single_line_name(cls, value):
+        if value is not None and any(ord(char) < 32 for char in value):
+            raise ValueError("wearer_name must be single-line text.")
+        return value or None
 
 
 @app.post("/api/devices/{device_id}/daily-brief")
 def daily_health_brief(device_id: str, body: BriefInput):
-    return device_brief(store, device_id, settings.elder_name,
+    return device_brief(store, device_id, body.wearer_name or settings.elder_name,
                         [row.model_dump() for row in body.reviewed_rows],
                         body.lab_date.isoformat() if body.lab_date else None)
 

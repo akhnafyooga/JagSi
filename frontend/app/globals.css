@@ -356,6 +356,8 @@ body {
 }
 .ungu-profile-list { border-top: 1px solid #ede5f4; }
 .ungu-emergency-call .ungu-action { gap: 8px; background: #fff1f3; border-color: #edc4cd; }
+.ungu-emergency-call .ungu-action.ungu-whatsapp { background: #1f7a4a; border-color: #1f7a4a; color: #fff; }
+.ungu-emergency-call .ungu-action + .ungu-action { margin-top: 8px; }
 
 .account-setup{background:#f6f1fa;color:#1c1326;display:flex;flex-direction:column;gap:22px;min-height:100svh;padding:28px 24px 32px}
 .account-setup.account-signin{background:#e4d6ff}

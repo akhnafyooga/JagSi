@@ -61,3 +61,13 @@ class DeviceBriefTest(TestCase):
             self.assertEqual(result["source"], "rules")
             self.assertIn("Langkah sekarang", result["text"])
             self.assertNotIn("Pilihan makan", result["text"])
+
+    @patch("app.brief_worker.subprocess.run", side_effect=OSError())
+    @patch("app.device_brief.build_context")
+    def test_cache_is_per_wearer_name(self, context, run):
+        context.return_value = self.ctx
+        first = device_brief(None, "watch", "Ibu Sari", [], None)
+        second = device_brief(None, "watch", "John Doe", [], None)
+        self.assertIn("Ibu Sari", first["text"])
+        self.assertIn("John Doe", second["text"])
+        self.assertNotIn("Ibu Sari", second["text"])

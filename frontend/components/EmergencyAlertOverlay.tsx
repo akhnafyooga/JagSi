@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { formatTimestamp, type ApiAlert } from '@/lib/api';
 import { describeAlert } from '@/lib/realtime';
+import { whatsappLink } from '@/lib/whatsapp';
 
 import { Icon } from './Icon';
 
@@ -12,6 +13,8 @@ interface EmergencyAlertOverlayProps {
   /** How many other alerts are also waiting. */
   others: number;
   elderName: string;
+  /** The emergency contact saved in Profil, reached over WhatsApp. */
+  contact?: { name: string | null; phone: string | null };
   pending: boolean;
   ringing: boolean;
   failure?: boolean;
@@ -37,6 +40,7 @@ export function EmergencyAlertOverlay({
   alert,
   others,
   elderName,
+  contact,
   pending,
   ringing,
   failure,
@@ -49,6 +53,8 @@ export function EmergencyAlertOverlay({
 
   const sos = alert.alert_type === 'manual_sos';
   const word = sos ? 'SOS' : 'JATUH';
+  const whatsapp = whatsappLink(contact?.phone,
+    `[JagSi] ${copy.title} (${formatTimestamp(alert.received_at)}). Mohon segera cek keadaan ${elderName}.`);
 
   return (
     <div className="sos-screen">
@@ -83,6 +89,17 @@ export function EmergencyAlertOverlay({
             <Icon name="check_circle" filled className="text-[24px]" />
             {pending ? 'Mengirim konfirmasi…' : 'Saya tangani'}
           </button>
+          {whatsapp ? (
+            <a className="sos-whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">
+              <Icon name="chat" filled className="text-[22px]" />
+              WhatsApp {contact?.name || 'pengasuh'}
+            </a>
+          ) : (
+            <Link className="sos-whatsapp" href="/profil">
+              <Icon name="person_add" className="text-[22px]" />
+              Tambahkan nomor WhatsApp pengasuh
+            </Link>
+          )}
           <div className="sos-actions-row">
             <a href="tel:119"><Icon name="call" className="text-[20px]" />Panggil 119</a>
             <button type="button" onClick={onMute} disabled={!ringing}>

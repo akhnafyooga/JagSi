@@ -52,9 +52,12 @@ def device_brief(store, device_id, wearer, rows, lab_date):
     day_id = window_id.split("#")[0]
     meal_key = evidence_key(state, rows, lab_date, window_id=day_id)
     key = evidence_key(state, rows, lab_date, window_id=window_id)
+    # The brief names the wearer, so two profiles with the same evidence
+    # must not share a cached brief.
+    cache_key = (wearer, key)
     now = datetime.now(timezone.utc).timestamp()
-    cached = _BRIEF_CACHE.get(key)
-    if cached is not None and now - _BRIEF_CACHE_AT.get(key, 0) < _BRIEF_CACHE_TTL_SECONDS:
+    cached = _BRIEF_CACHE.get(cache_key)
+    if cached is not None and now - _BRIEF_CACHE_AT.get(cache_key, 0) < _BRIEF_CACHE_TTL_SECONDS:
         return dict(cached)
     try:
         # Meal seed is day-pinned (menu fixed all day); variant is
@@ -75,12 +78,12 @@ def device_brief(store, device_id, wearer, rows, lab_date):
             oldest = min(_BRIEF_CACHE_AT, key=_BRIEF_CACHE_AT.get)
             del _BRIEF_CACHE[oldest]
             del _BRIEF_CACHE_AT[oldest]
-        _BRIEF_CACHE[key] = dict(result)
-        _BRIEF_CACHE_AT[key] = now
+        _BRIEF_CACHE[cache_key] = dict(result)
+        _BRIEF_CACHE_AT[cache_key] = now
         return result
     except (OSError, subprocess.SubprocessError, KeyError, ValueError) as exc:
         logging.getLogger("jagsi.ai").warning("Daily brief used local rules (%s)", type(exc).__name__)
         fallback = {"text": daily_brief(wearer=wearer, **observations), "model": "JagSi rules", "source": "rules"}
-        _BRIEF_CACHE[key] = dict(fallback)
-        _BRIEF_CACHE_AT[key] = now
+        _BRIEF_CACHE[cache_key] = dict(fallback)
+        _BRIEF_CACHE_AT[cache_key] = now
         return fallback
