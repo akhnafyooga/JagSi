@@ -59,7 +59,7 @@ export function AccountSetup() {
         });
         if (response.status === 409 && preview) { setStep(5); return; }
         if (!preview && response.status === 401) throw new Error('Sesi Google kedaluwarsa. Masuk ulang lalu coba lagi.');
-        if (!preview && response.status === 409) throw new Error('Kode demo tidak cocok. Minta kode terbaru dari presenter.');
+        if (!preview && response.status === 409) throw new Error('Kode tidak cocok atau sudah kedaluwarsa. Ketik pair di Serial Monitor smartband untuk kode baru.');
         if (!preview && response.status === 404) throw new Error('Pemasangan hosted belum aktif di server ini. Buka /beranda langsung untuk demo.');
         if (!response.ok) throw new Error('Pemasangan gagal. Periksa koneksi API.');
         const result = await response.json();
@@ -75,7 +75,8 @@ export function AccountSetup() {
     'Pasangkan smartband', 'Siap menerima bacaan', 'Periksa kode pemasangan'];
   const descriptions = ['Gunakan akun Google untuk membuat atau membuka akun pengasuh.',
     'Isi nama yang akan ditampilkan di akun Anda.', 'Pilih siapa yang akan mengenakan smartband.',
-    `Masukkan kode pemasangan untuk smartband yang akan digunakan ${wearer}.`,
+    preview ? `Masukkan kode pemasangan untuk smartband yang akan digunakan ${wearer}.`
+      : `Nyalakan smartband yang akan digunakan ${wearer}, lalu masukkan 6 karakter kode yang tampil di layarnya (Serial Monitor Wokwi).`,
     `Smartband simulasi terhubung untuk sesi ${wearer}.`, 'Minta kode baru dari panel simulasi lalu coba lagi.'];
   const actions = ['Lanjutkan dengan Google', 'Simpan dan lanjutkan', 'Simpan profil',
     'Hubungkan perangkat', 'Lanjut ke hasil MCU', 'Coba lagi'];
@@ -96,7 +97,7 @@ export function AccountSetup() {
         <ProfileFields key={String(profileData.wearer_relationship ?? '')} data={profileData} />
         <label className="account-consent"><input type="checkbox" required /> {'Pemakai menyetujui pemantauan.'}</label>
       </>}
-      {(step === 3 || step === 5) && <label>{'Kode pemasangan'}<input name="code" required maxLength={32} autoComplete="off" /></label>}
+      {(step === 3 || step === 5) && <label>{'Kode pemasangan'}<input name="code" required minLength={6} maxLength={32} autoComplete="off" autoCapitalize="characters" spellCheck={false} /></label>}
       {step === 4 ? <Link className="account-action" href="/mcu?setup=1">{actions[step]} <img src="/ungu/auth-arrow.svg" alt="" /></Link> :
         <button className="account-action" disabled={busy || (step === 0 && !auth)}>{busy ? 'Memproses…' : actions[step]} <img src="/ungu/auth-arrow.svg" alt="" /></button>}
       {step === 0 && <p className="account-help"><Link href="/faq">Pertanyaan umum</Link><Link href="/terms">Syarat dan ketentuan</Link></p>}
