@@ -1,4 +1,4 @@
-# JagSi — Jaga Lansia
+# JagSi - Jaga Lansia
 
 **When an elderly parent falls at home alone, every minute before someone knows counts.** JagSi is a wrist wearable and a caregiver web app. The watch reads heart rate, SpO₂, body temperature and motion. It raises an alert when it detects a fall or when the wearer presses SOS, and the alert reaches the family's phone within seconds. One tap then opens WhatsApp to the family's caregiver, and a second tap calls 119.
 
@@ -14,6 +14,7 @@ Built by three students for the **Information Engineering Senior Project Practic
 
 | Module 1 item | JagSi |
 | --- | --- |
+| Try it | [Try it yourself](#try-it-yourself): the Wokwi watch plus the live app, step by step |
 | Group | **JagSi** · leader **Rafi Busthami** ([roles](#team-and-roles)) |
 | Product name and type | **JagSi (Jaga Lansia)**, a responsive **web application** for caregivers plus a wrist wearable ([why a web app](docs/engineering/software/README.md#why-a-web-application)) |
 | Problem, with data | [The problem](#the-problem) |
@@ -25,7 +26,7 @@ Built by three students for the **Information Engineering Senior Project Practic
 
 > **Simulation scope.** Every reading shown in this repository and on the demo deployment comes from a simulated ESP32 in [Wokwi](https://wokwi.com) and is labelled `SIM` on screen. The models are trained on synthetic data. JagSi is not a medical device and has not been validated on real patients.
 
-> **Live demo.** https://jagsi-demo-90ab.japaneast.cloudapp.azure.com — Azure VM fed by the Wokwi watch through Azure IoT Hub ([deployment evidence, 30 Nov 2026](docs/evidence/azure-vm-wokwi-2026-11-30.md)). Use a test Google account and fictional data.
+> **Live demo.** https://jagsi-demo-90ab.japaneast.cloudapp.azure.com - Azure VM fed by the Wokwi watch through Azure IoT Hub ([deployment evidence, 30 Nov 2026](docs/evidence/azure-vm-wokwi-2026-11-30.md)). Use a test Google account and fictional data.
 
 <table>
   <tr>
@@ -37,6 +38,74 @@ Built by three students for the **Information Engineering Senior Project Practic
 </table>
 
 <sub>Real captures of the app at 390 × 844, fed by the simulated watch. The wearer "Ibu Ratna" and caregiver "Dimas" are fictional.</sub>
+
+## Try it yourself
+
+You need two browser tabs, one for the **watch** and one for the **caregiver's phone**, and about 10 minutes. You don't need to install anything. A phone works for the caregiver side, and a laptop works for both.
+
+| | Open | What it is |
+| --- | --- | --- |
+| Watch | **[JagSi watch on Wokwi](https://wokwi.com/projects/482109579308281857)** | The simulated ESP32 smartband. It sends readings to Azure IoT Hub. |
+| Caregiver app | **https://jagsi-demo-90ab.japaneast.cloudapp.azure.com** | The JagSi web app on the Azure VM. |
+
+> **One watch at a time.** All visitors share one simulated watch (`jagsi-watch-01`). If someone else is already running it, starting a second copy disconnects theirs. Stop the simulation when you're done, because the free IoT Hub tier allows about 2 hours of running time a day.
+
+### 1. Start the watch
+
+1. Open the [Wokwi project](https://wokwi.com/projects/482109579308281857). You don't need to sign in.
+2. Press the green **▶ Run** button above the circuit. The first build can take 30 seconds or more.
+3. The **Serial Monitor** opens under the circuit. It acts as the watch's screen. Wait until it shows these lines, in this order:
+
+   ```text
+   Transport: Azure IoT Hub (TLS + X.509)
+   [WIFI] connected
+   [MQTT] connected
+   [PAIR] Kode pemasangan: K7Q2MX (berlaku 10 menit). Masukkan di halaman Pasangkan smartband; ketik "pair" untuk kode baru.
+   ```
+
+   The six characters after `Kode pemasangan:` are the **pairing code** (yours will be different). The code is valid for 10 minutes.
+
+4. If the code has expired, or you can't find it anymore, click the input line at the bottom of the Serial Monitor, type `pair` and press **Enter**. A new `[PAIR]` line appears with a fresh code.
+
+Keep this tab running for the rest of the walkthrough.
+
+### 2. Sign up as a caregiver and pair the watch
+
+In the second tab, open https://jagsi-demo-90ab.japaneast.cloudapp.azure.com and press **Set up JagSi**. The setup page is in Bahasa Indonesia:
+
+| Step | Screen | What to do |
+| --- | --- | --- |
+| 1 | **Pantau orang tersayang.** | Press **Lanjutkan dengan Google** and sign in. A test Google account is best. |
+| 2 | **Akun pengasuh** | Type your display name, then **Simpan dan lanjutkan**. |
+| 3 | **Siapa yang memakai JagSi?** | Type a fictional wearer's name (for example *Ibu Sari*), choose the relationship, tick **Pemakai menyetujui pemantauan.** (the wearer agrees to monitoring), then **Simpan profil**. |
+| 4 | **Pasangkan smartband** | Type the 6-character code from the newest `[PAIR]` line in the Wokwi Serial Monitor, then **Hubungkan perangkat**. |
+| 5 | **Siap menerima bacaan** | The watch is paired. Press **Lanjut ke hasil MCU**. |
+| 6 | **Add an MCU report** | Optional. Upload a checkup PDF or photo with fictional data, or press **No results available yet** to skip. |
+| 7 | **Wear your JagSi Smartband** | Read the wrist guide, then press **Confirm fit**, then **See live**. |
+
+You land on **Beranda**, where the live readings from the Wokwi watch update every 2 seconds. Each reading is marked `SIM`.
+
+If step 4 says **"Kode tidak cocok atau sudah kedaluwarsa"**, the code is older than 10 minutes or Wokwi was restarted. Type `pair` in the Serial Monitor and use the newest code.
+
+### 3. Make something happen
+
+Do these in the Wokwi tab and watch the caregiver tab:
+
+| Do this on the watch | You see on the caregiver's phone |
+| --- | --- |
+| Press the **SOS** push button on the circuit, or type `sos` in the Serial Monitor | A full-screen red **SOS** alert with an alarm, with **Saya tangani**, WhatsApp and **Panggil 119** buttons. The watch's red LED blinks. |
+| Press **Saya tangani** on the alert | The alert closes on every open screen, and the LED on the watch stops blinking. |
+| Click the **MPU6050** sensor and drag an acceleration slider quickly to above 2.5 g, as an impact would, then back | A **fall** alert. The watch's own 2.5 g rule raises it, and the fall-detection model on the server also scores the motion. |
+| Turn the **Heart rate** or **SpO2** potentiometer | The Beranda cards and Riwayat chart follow the new value. |
+| Type `scenario rising_hr` (or `falling_spo2`, `rising_temperature`) | A 2-minute ramp that the trend model flags. Type `scenario off` to return to the potentiometers. |
+
+Also try **Riwayat** (history), **Ringkasan AI** (the daily brief), **Pusat darurat** and **Profil**.
+
+### 4. When you're done
+
+Press **■ Stop** in Wokwi. IoT Hub then marks the watch as disconnected, and the app shows it as offline.
+
+<sub>Everything here is simulated. Use fictional names and data only. JagSi is not a medical device.</sub>
 
 ## The problem
 
@@ -144,7 +213,7 @@ Each discipline has its own detailed README. Start here, then follow the link fo
 | **Solution** | 1. Fall detection and an SOS button on the watch. 2. A full-screen shared alert with WhatsApp and 119. 3. A daily brief from live readings and confirmed checkup results. |
 | **Channels** | Posyandu lansia and puskesmas, clinics and checkup labs (MCU), family WhatsApp groups and social media, the DTETI product showcase |
 | **Revenue streams** *(hypotheses to test)* | Sale of the watch plus a monthly family subscription for alerts and history. B2B licences for elder-care homes and clinics. |
-| **Cost structure** | Hardware (ESP32, MPU6050, MAX30102, battery, case — [BOM](docs/hardware-bom.md)), Azure hosting (IoT Hub F1 → S1 when scaled, VM about $6 a month — [cost](docs/engineering/cloud/README.md#cost-on-azure-for-students)), development and clinical validation |
+| **Cost structure** | Hardware (ESP32, MPU6050, MAX30102, battery, case - [BOM](docs/hardware-bom.md)), Azure hosting (IoT Hub F1 → S1 when scaled, VM about $6 a month - [cost](docs/engineering/cloud/README.md#cost-on-azure-for-students)), development and clinical validation |
 | **Key metrics** | Time from fall to *Saya tangani*, false alerts per wearer per day, weekly active caregivers, families retained after 3 months |
 | **Unfair advantage** | Local fit (Bahasa Indonesia, WhatsApp, 119), a model and brief the team trained and can retrain on Indonesian data, and the evidence trail behind every claim. A hypothesis until there is user data. |
 
