@@ -1,4 +1,4 @@
-# JagSi — Jaga Lansia
+# JagSi - Jaga Lansia
 
 **When an elderly parent falls at home alone, every minute before someone knows counts.** JagSi is a wrist wearable and a caregiver web app. The watch reads heart rate, SpO₂, body temperature and motion. It raises an alert when it detects a fall or when the wearer presses SOS, and the alert reaches the family's phone within seconds. One tap then opens WhatsApp to the family's caregiver, and a second tap calls 119.
 
@@ -26,7 +26,7 @@ Built by three students for the **Information Engineering Senior Project Practic
 
 > **Simulation scope.** Every reading shown in this repository and on the demo deployment comes from a simulated ESP32 in [Wokwi](https://wokwi.com) and is labelled `SIM` on screen. The models are trained on synthetic data. JagSi is not a medical device and has not been validated on real patients.
 
-> **Live demo.** https://jagsi-demo-90ab.japaneast.cloudapp.azure.com — Azure VM fed by the Wokwi watch through Azure IoT Hub ([deployment evidence, 30 Nov 2026](docs/evidence/azure-vm-wokwi-2026-11-30.md)). Use a test Google account and fictional data.
+> **Live demo.** https://jagsi-demo-90ab.japaneast.cloudapp.azure.com - Azure VM fed by the Wokwi watch through Azure IoT Hub ([deployment evidence, 30 Nov 2026](docs/evidence/azure-vm-wokwi-2026-11-30.md)). Use a test Google account and fictional data.
 
 <table>
   <tr>
@@ -213,7 +213,7 @@ Each discipline has its own detailed README. Start here, then follow the link fo
 | **Solution** | 1. Fall detection and an SOS button on the watch. 2. A full-screen shared alert with WhatsApp and 119. 3. A daily brief from live readings and confirmed checkup results. |
 | **Channels** | Posyandu lansia and puskesmas, clinics and checkup labs (MCU), family WhatsApp groups and social media, the DTETI product showcase |
 | **Revenue streams** *(hypotheses to test)* | Sale of the watch plus a monthly family subscription for alerts and history. B2B licences for elder-care homes and clinics. |
-| **Cost structure** | Hardware (ESP32, MPU6050, MAX30102, battery, case — [BOM](docs/hardware-bom.md)), Azure hosting (IoT Hub F1 → S1 when scaled, VM about $6 a month — [cost](docs/engineering/cloud/README.md#cost-on-azure-for-students)), development and clinical validation |
+| **Cost structure** | Hardware (ESP32, MPU6050, MAX30102, battery, case - [BOM](docs/hardware-bom.md)), Azure hosting (IoT Hub F1 → S1 when scaled, VM about $6 a month - [cost](docs/engineering/cloud/README.md#cost-on-azure-for-students)), development and clinical validation |
 | **Key metrics** | Time from fall to *Saya tangani*, false alerts per wearer per day, weekly active caregivers, families retained after 3 months |
 | **Unfair advantage** | Local fit (Bahasa Indonesia, WhatsApp, 119), a model and brief the team trained and can retrain on Indonesian data, and the evidence trail behind every claim. A hypothesis until there is user data. |
 
